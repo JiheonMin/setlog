@@ -2,1246 +2,2060 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>MJH SETLOG</title>
-  <link rel="icon" href="./images/sl.png">
-  <!-- Tailwind CSS CDN -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>서로의 갈피 - 전자책 교환독서</title>
+
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Jua / Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            setlog: {
-              mint: '#3ee0b7',
-              mintDark: '#29c69f',
-              bg: '#f8f9fa',
-              card: '#ffffff',
-              cardSub: '#f0f2f5',
-              textMain: '#1e2329',
-              textSub: '#8a94a4'
+            brand: {
+              50: '#FBF9F5',
+              100: '#F4EFE6',
+              200: '#E6DCcb',
+              300: '#D5C3A8',
+              800: '#4A3E31',
+              900: '#2C241D',
+            },
+            clean: {
+              bg: '#FAF8F5',
+              card: '#FFFFFF',
+              border: '#EBE7DE',
+              subtle: '#F5F2EB'
             }
           },
           fontFamily: {
-            logo: ['Jua', 'sans-serif'],
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            'serif-kr': ['"Noto Serif KR"', 'Nanum Myeongjo', 'Batang', 'serif'],
           }
         }
       }
-    };
+    }
   </script>
+
+  <!-- Google Fonts: Noto Serif KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Tesseract.js (클라이언트 OCR) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
   <style>
-    * {
-      -webkit-tap-highlight-color: transparent;
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F4EFE6;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D5C3A8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #A8957A;
+    }
+
+    ::selection {
+      background-color: #E6DCcb;
+      color: #2C241D;
+    }
+
+    .bookshelf-rack {
+      position: relative;
+      background: #FFFFFF;
+      border-bottom: 7px solid #D5C3A8;
+      box-shadow: 0 4px 6px -1px rgba(74, 62, 49, 0.05);
+    }
+    .bookshelf-rack::after {
+      content: '';
+      position: absolute;
+      bottom: -11px;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: #BFA888;
+    }
+
+    .standing-char-slot {
+      height: 72px;
+      width: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .standing-char-slot.emoji-slot {
+      align-items: center;
+    }
+    .standing-char-slot img {
+      max-height: 100%;
+      max-width: 100%;
+      object-fit: contain;
+      margin: auto;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.1));
+    }
+
+    .spoiler-blurred {
+      filter: blur(6px);
       user-select: none;
-      box-sizing: border-box;
+      pointer-events: none;
+      transition: filter 0.25s ease;
     }
-    body {
-      background-color: #e5e9f0;
-    }
-    .hide-scrollbar::-webkit-scrollbar { display: none; }
-    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .setlog-logo-text {
-      font-family: 'Jua', sans-serif;
-      letter-spacing: -0.02em;
-    }
-    .slide-card-enter {
-      animation: fadeIn 0.2s ease-out forwards;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0.6; transform: scale(0.98); }
-      to { opacity: 1; transform: scale(1); }
-    }
-    .noise-bg {
-      background: radial-gradient(circle at 50% 50%, #d8dde3 0%, #c4cbd4 100%);
-    }
-    .comment-bubble-anim {
-      animation: bubblePop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    @keyframes bubblePop {
-      0% { opacity: 0; transform: translateY(6px) scale(0.95); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+    .spoiler-overlay {
+      transition: all 0.2s ease;
     }
   </style>
 </head>
-<body class="min-h-screen flex items-center justify-center sm:py-6 font-sans text-setlog-textMain">
+<body class="bg-clean-bg text-stone-800 min-h-screen flex flex-col font-sans antialiased">
 
-  <!-- Mobile Device Outer Frame Container -->
-  <div class="relative w-full max-w-[420px] h-[100dvh] sm:h-[844px] bg-[#f8f9fa] sm:rounded-[48px] sm:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.2)] border sm:border-slate-300/80 flex flex-col overflow-hidden">
-
-    <!-- Top Status Bar Mockup -->
-    <header class="w-full pt-3 px-7 pb-2 flex items-center justify-between z-30 shrink-0 select-none">
-      <span id="statusBarTime" class="text-[13px] font-bold tracking-tight text-slate-800">4:39</span>
-      
-      <!-- Dynamic Island Pill -->
-      <div class="w-24 h-5 bg-black rounded-full flex items-center justify-end px-2 space-x-1">
-        <div class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-      </div>
-
-      <!-- LTE & Green 94% Battery -->
-      <div class="flex items-center space-x-1.5 text-xs text-slate-800 font-semibold">
-        <span class="text-[10px] font-bold text-slate-600">LTE</span>
-        <div class="flex items-center gap-0.5 px-1.5 py-0.5 bg-emerald-500 text-white text-[10px] font-extrabold rounded-md shadow-sm">
-          <span>94</span>
+  <!-- 1. 상단 글로벌 네비게이션 바 -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-clean-border sticky top-0 z-40">
+    <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="goToHome()">
+        <div class="w-8 h-8 rounded-lg bg-stone-900 text-white flex items-center justify-center shadow-xs">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+            <path d="M19 2H6c-1.2 0-2 .8-2 2v16c0 1.2.8 2 2 2h13c.6 0 1-.4 1-1V3c0-.6-.4-1-1-1zm-1 16H6c-.6 0-1-.4-1-1V5c0-.6.4-1 1-1h12v14z"/>
+            <path d="M8 7h8v2H8zm0 4h8v2H8z"/>
+          </svg>
         </div>
-      </div>
-    </header>
-
-    <!-- Main View Header (MJH Logo + Profile Avatar) -->
-    <section id="mainAppHeader" class="px-6 pt-2 pb-3 shrink-0 flex items-center justify-between">
-      <div class="flex flex-col">
-        <h1 class="text-3xl text-setlog-mint setlog-logo-text font-black tracking-tight leading-none drop-shadow-sm">
-          MJH
-        </h1>
-        <div class="flex items-center gap-1.5 mt-1.5 text-xs text-slate-400 font-medium">
-          <span class="w-4 h-4 rounded-full bg-blue-500 text-white flex items-center justify-center">
-            <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path d="M9 9h.01M15 9h.01M9 13c1.5 1.2 4.5 1.2 6 0"></path>
-            </svg>
-          </span>
-          <span class="text-[13px] text-slate-500 font-medium">가로로 돌려 촬영</span>
+        <div>
+          <span class="font-serif-kr font-bold tracking-tight text-base text-stone-900">서로의 갈피</span>
+          <span class="hidden sm:inline-block text-[11px] text-stone-400 ml-1.5 font-light">전자책 교환독서</span>
         </div>
       </div>
 
-      <!-- Static Profile Avatar -->
-      <div class="relative select-none" id="profileAvatarContainer">
-        <div class="w-11 h-11 rounded-full p-0.5 bg-slate-100 ring-2 ring-slate-200 overflow-hidden flex items-center justify-center shadow-sm">
-          <img id="profileImage" 
-               src="./images/m4.png" 
-               onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&auto=format&fit=crop&q=80';" 
-               alt="민지헌 프로필" 
-               class="w-full h-full object-cover rounded-full">
-        </div>
+      <div class="flex items-center gap-2">
+        <button id="userProfileBtn" onclick="openProfileModal()" class="flex items-center gap-2 px-3 py-1.5 rounded-full border border-clean-border bg-white hover:bg-stone-50 transition text-xs">
+          <span id="navCharIcon" class="text-sm">🐱</span>
+          <span id="navNickname" class="font-medium text-stone-800">참여자</span>
+          <i class="fa-solid fa-chevron-down text-[10px] text-stone-400"></i>
+        </button>
       </div>
-    </section>
+    </div>
+  </header>
 
-    <!-- Views Container -->
-    <div class="relative flex-1 w-full overflow-hidden flex flex-col">
+  <!-- 2. 메인 콘텐츠 영역 -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6">
 
-      <!-- VIEW 1: MAIN LOG VIEW -->
-      <div id="logView" class="w-full h-full flex flex-col px-5 overflow-y-auto hide-scrollbar space-y-4 pb-24 transition-opacity duration-200">
-        
-        <!-- Vlog Banner Card -->
-        <div id="vlogBannerCard" class="w-full bg-[#f0f2f5] rounded-3xl p-5 flex items-center justify-between relative shadow-sm border border-slate-200/60 cursor-pointer active:scale-[0.99] transition hover:border-setlog-mint/50">
-          <div class="flex flex-col space-y-1">
-            <span class="text-xl font-bold tracking-tight text-slate-900">vlog</span>
-            <p class="text-xs text-slate-500 font-medium leading-relaxed">
-              나만의 공간, 매일 오전 9시에 하루 시작
-            </p>
-          </div>
-          <!-- Cute Star Icon -->
-          <div class="relative shrink-0 w-16 h-16 flex items-center justify-center">
-            <svg class="w-16 h-16 text-yellow-300 drop-shadow-sm" viewBox="0 0 100 100" fill="currentColor">
-              <polygon points="50,5 64,36 98,39 72,63 79,96 50,78 21,96 28,63 2,39 36,36" 
-                       stroke="#1e2329" stroke-width="5" stroke-linejoin="round" fill="#fff176"/>
-            </svg>
-            <div class="absolute inset-0 flex flex-col items-center justify-center font-bold text-slate-900 pointer-events-none -mt-1">
-              <span class="text-xs tracking-widest font-mono">••</span>
-              <span class="text-[10px] -mt-1 font-bold">o</span>
-            </div>
-            <div class="absolute -top-1 right-1 text-slate-800 font-bold text-xs">/</div>
-            <div class="absolute -bottom-1 left-1 text-slate-800 font-bold text-xs">\</div>
-          </div>
-        </div>
+    <!-- [VIEW A] 메인 화면 -->
+    <div id="homeView" class="space-y-8">
 
-        <!-- 2 Specific Groups -->
-        <div class="space-y-3 pt-1">
-          
-          <!-- [그룹 1: 재난관리국] -->
-          <div onclick="window.openGroupFeed('재난관리국')" class="group-card bg-white rounded-2xl p-4 flex items-center justify-between border border-slate-100 shadow-sm active:scale-[0.99] transition cursor-pointer hover:border-setlog-mint/50">
-            <div class="flex items-center space-x-3.5">
-              <div class="w-12 h-12 rounded-2xl bg-[#eff3f8] flex items-center justify-center text-slate-700 font-bold overflow-hidden border border-slate-200/60 relative">
-                <span class="text-xl">💼</span>
-              </div>
-              <div>
-                <h3 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
-                  재난관리국
-                </h3>
-                <p class="text-xs text-slate-400 mt-0.5 font-medium">재관국 지헌이 일상</p>
-              </div>
-            </div>
-            <div class="flex items-center space-x-2 text-slate-400">
-              <span class="text-lg">•••</span>
-              <span class="flex items-center justify-center w-5 h-5 text-slate-400">
-                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="9"></circle>
-                  <path d="M9 9h.01M15 9h.01M9 13c1.5 1.2 4.5 1.2 6 0"></path>
-                </svg>
-              </span>
-              <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path>
-              </svg>
-            </div>
-          </div>
-
-          <!-- [그룹 2: 제2 팀] -->
-          <div onclick="window.openGroupFeed('제2 팀')" class="group-card bg-white rounded-2xl p-4 flex items-center justify-between border border-slate-100 shadow-sm active:scale-[0.99] transition cursor-pointer hover:border-setlog-mint/50">
-            <div class="flex items-center space-x-3.5">
-              <div class="w-12 h-12 rounded-2xl bg-[#eff3f8] flex items-center justify-center text-slate-700 font-bold overflow-hidden border border-slate-200/60">
-                <span class="text-xl">🏢</span>
-              </div>
-              <div>
-                <h3 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
-                  제2 팀
-                </h3>
-                <p class="text-xs text-slate-400 mt-0.5 font-medium">우리 팀 업무 일기</p>
-              </div>
-            </div>
-            <div class="flex items-center space-x-2 text-slate-400">
-              <span class="text-lg">•••</span>
-              <span class="flex items-center justify-center w-5 h-5 text-slate-400">
-                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="9"></circle>
-                  <path d="M9 9h.01M15 9h.01M9 13c1.5 1.2 4.5 1.2 6 0"></path>
-                </svg>
-              </span>
-              <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path>
-              </svg>
-            </div>
-          </div>
-
-        </div>
-<div class="mt-2 mx-1 p-3.5 rounded-2xl bg-white/70 border border-slate-200/60 shadow-sm flex items-center gap-3">
-          <div class="w-8 h-8 rounded-full bg-[#eff3f8] flex items-center justify-center text-sm shrink-0 shadow-xs">
-            💬
-          </div>
-          <div class="flex flex-col">
-            <p class="text-[12px] font-bold text-slate-700 tracking-tight leading-snug">
-              친구의 일상에 표정을 남겨 보세요!
-            </p>
-            <p class="text-[10px] text-slate-400 font-medium mt-0.5">
-              기록 카드의 표정을 눌러 익명으로 반응할 수 있어요.
-            </p>
-          </div>
-        </div>
-<!-- SETLOG 시스템 연결 팁 카드 -->
-        <div class="mt-2 mx-1 p-3.5 rounded-2xl bg-white/70 border border-slate-200/60 shadow-sm flex items-center gap-3">
-          <div class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm shrink-0 shadow-xs">
-            🧭
-          </div>
-          <div class="flex flex-col">
-            <p class="text-[12px] font-bold text-slate-700 tracking-tight leading-snug">
-              오늘의 TIP
-            </p>
-            <p class="text-[10px] text-slate-400 font-medium mt-0.5 leading-relaxed">
-              친구들의 댓글이 보이지 않는다면 인앱 브라우저 대신 기본 브라우저로 링크를 다시 열어 주세요.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <!-- VIEW 4: GROUP LOG VIEW -->
-      <div id="groupFeedView" class="w-full h-full hidden flex flex-col px-4 pb-4 overflow-hidden">
-        
-        <!-- Group View Top Navigation Bar -->
-        <div class="flex items-center justify-between pt-1 pb-2 shrink-0">
-          <button id="groupBackBtn" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 active:scale-95 transition" title="뒤로가기">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path>
-            </svg>
+      <!-- 2-A. Reading Lounge -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold tracking-wider text-stone-500 uppercase flex items-center gap-2">
+            <i class="fa-solid fa-bookmark text-stone-400 text-xs"></i>
+            멤버들의 독서 위치
+          </h2>
+          <button onclick="openUpdateLoungeModal()" class="px-2.5 py-1 text-xs font-medium bg-stone-900 text-white rounded-lg hover:bg-stone-800 transition shadow-xs flex items-center gap-1.5">
+            <i class="fa-solid fa-pen-nib text-[10px]"></i>
+            내 독서 위치
           </button>
+        </div>
 
-          <!-- Calendar Button -->
-          <button id="groupCalendarBtn" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 active:scale-95 transition" title="날짜 선택">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-            </svg>
+        <div id="loungeContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- 2-B. 우리의 서재 -->
+      <section class="space-y-4 pt-2">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-serif-kr font-bold text-stone-900 flex items-center gap-2">
+              <i class="fa-solid fa-book-bookmark text-stone-700 text-sm"></i>
+              우리의 서재
+            </h2>
+          </div>
+          <button onclick="openAddBookModal()" class="text-xs px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium rounded-lg transition flex items-center gap-1.5">
+            <i class="fa-solid fa-plus text-[10px]"></i>
+            새 책 꽂기
           </button>
-
-          <!-- Group Title & Current Date Header Pill -->
-          <div class="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-slate-100 text-xs font-bold text-slate-800">
-            <span id="groupTitleText">재난관리국</span>
-            <span class="text-slate-400 text-[11px] font-normal">|</span>
-            <span id="currentDateBadge" class="text-setlog-mintDark font-mono font-bold">09.14</span>
-          </div>
-
-          <div class="w-9 h-9"></div>
         </div>
 
-        <!-- Dot Pagination Indicator -->
-        <div class="flex items-center justify-center space-x-1.5 py-1 shrink-0">
-          <div class="w-1.5 h-1.5 rounded-full bg-slate-800"></div>
-          <div class="w-1.5 h-1.5 rounded-full bg-slate-300"></div>
-          <div class="w-1.5 h-1.5 rounded-full bg-slate-300"></div>
-          <div class="w-1.5 h-1.5 rounded-full bg-slate-300"></div>
-          <div class="w-1.5 h-1.5 rounded-full bg-slate-300"></div>
-          <div class="w-1.5 h-1.5 rounded-full bg-slate-300"></div>
-        </div>
-
-        <!-- 3-Slot Vertical Feed Container -->
-        <div id="groupSlotsContainer" class="flex-1 overflow-y-auto hide-scrollbar flex flex-col space-y-3 pt-1 pb-6">
-        </div>
-
-      </div>
-
-      <!-- VIEW 2: VLOG DETAIL VIEW -->
-      <div id="vlogDetailView" class="w-full h-full hidden flex flex-col px-5 pb-6 overflow-hidden">
-        
-        <div class="flex items-center justify-between pt-1 pb-4 shrink-0">
-          <button id="vlogBackBtn" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 active:scale-95 transition">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path>
-            </svg>
-          </button>
-
-          <div class="px-4 py-1.5 rounded-full bg-slate-100 flex items-center gap-1 text-xs font-bold text-slate-800">
-            <span>vlog</span>
-          </div>
-
-          <div class="w-9 h-9"></div>
-        </div>
-
-        <div class="flex-1 flex flex-col justify-center items-center relative select-none">
-          <div id="vlogSwipeCard" class="w-full max-w-[340px] aspect-[4/3] bg-zinc-200 rounded-3xl overflow-hidden relative shadow-md border border-slate-200/80 flex flex-col justify-between p-4 cursor-grab active:cursor-grabbing">
-            
-            <img id="vlogCardImage" 
-                 src="https://images.unsplash.com/photo-1517849845537-4d257902454a?w=800&auto=format&fit=crop&q=80" 
-                 alt="Vlog Photo" 
-                 class="absolute inset-0 w-full h-full object-cover z-0">
-            
-            <div class="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/60 z-0 pointer-events-none"></div>
-
-            <div class="relative z-10 flex items-center space-x-2">
-              <div class="w-7 h-7 rounded-full bg-white ring-2 ring-white/70 overflow-hidden flex items-center justify-center shadow">
-                <img id="vlogCardProfile" 
-                     src="./images/m4.png" 
-                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&auto=format&fit=crop&q=80';" 
-                     alt="민지헌" 
-                     class="w-full h-full object-cover">
-              </div>
-              <span class="text-xs font-bold text-white drop-shadow">민지헌</span>
-            </div>
-
-            <div class="relative z-10 flex flex-col space-y-1">
-              <p id="vlogCardNote" class="text-xs font-medium text-white/90 drop-shadow line-clamp-2 leading-relaxed">
-              </p>
-              
-              <div class="flex items-center justify-between pt-1">
-                <span id="vlogPageCounter" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-black/40 text-white/80 backdrop-blur-sm">
-                  1 / 3
-                </span>
-                
-                <div id="vlogCardDate" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-black/50 text-white backdrop-blur-md drop-shadow">
-                  2026.09.14
-                </div>
-              </div>
-            </div>
-
-          </div>
-
-          <div class="flex items-center justify-center space-x-6 mt-4 z-20">
-            <button id="prevVlogBtn" class="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center text-slate-700 active:scale-90 transition border border-slate-200">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path>
-              </svg>
-            </button>
-            <span class="text-xs text-slate-400 font-medium select-none">좌우로 넘겨 이전 기록 보기</span>
-            <button id="nextVlogBtn" class="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center text-slate-700 active:scale-90 transition border border-slate-200">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path>
-              </svg>
-            </button>
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- VIEW 3: CAMERA VIEW -->
-      <div id="cameraView" class="w-full h-full hidden flex flex-col relative bg-black select-none">
-        
-        <div class="relative w-full flex-1 overflow-hidden bg-zinc-950 flex items-center justify-center">
-          <img id="viewfinderPhoto" 
-               src="./images/cam.jpeg" 
-               alt="카메라 화면" 
-               class="w-full h-full object-cover opacity-90 transition duration-300">
-          
-          <!-- Viewfinder Grid -->
-          <div class="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none border border-white/10">
-            <div class="border-r border-b border-white/15"></div>
-            <div class="border-r border-b border-white/15"></div>
-            <div class="border-b border-white/15"></div>
-            <div class="border-r border-b border-white/15"></div>
-            <div class="border-r border-b border-white/15"></div>
-            <div class="border-b border-white/15"></div>
-            <div class="border-r border-b border-white/15"></div>
-            <div class="border-r border-b border-white/15"></div>
-            <div></div>
-          </div>
-
-          <!-- Focus Bracket -->
-          <div class="absolute w-20 h-20 border-2 border-yellow-400/80 rounded-lg pointer-events-none flex items-center justify-center animate-pulse">
-            <div class="w-2 h-0.5 bg-yellow-400"></div>
-          </div>
-
-          <!-- HUD Header -->
-          <div class="absolute top-4 inset-x-4 flex items-center justify-between text-white/90 text-xs font-mono drop-shadow">
-            <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-              LIVE
-            </span>
-            <span class="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-[11px]">
-              NDMC CAMERA
-            </span>
-          </div>
-
-          <!-- Camera Note -->
-          <div class="absolute bottom-4 inset-x-4 p-3 rounded-2xl bg-black/60 backdrop-blur-md border border-white/10 text-white flex items-center justify-between">
-            <div class="flex items-center space-x-2.5">
-              <span class="text-xl">📷</span>
-              <div>
-                <p class="text-xs font-bold">당신의 일상을 기록해 보세요!</p>
-                <p class="text-[11px] text-zinc-300">지금 보이는 것이 사실이라고 믿지 말 것</p>
-              </div>
-            </div>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/20 text-white">1x</span>
+        <div class="bg-gradient-to-b from-stone-50/60 to-brand-100/40 rounded-3xl p-6 sm:p-8 border border-clean-border shadow-xs">
+          <div class="bookshelf-rack rounded-xl px-4 pt-4 pb-2 min-h-[220px] flex items-end">
+            <div id="bookshelfList" class="flex flex-wrap items-end gap-6 w-full"></div>
           </div>
         </div>
-
-        <!-- Shutter Button Area -->
-        <div class="h-28 w-full bg-black flex items-center justify-around px-8 shrink-0 pb-6">
-          <div class="w-10 h-10 rounded-xl bg-zinc-800 border border-zinc-700 overflow-hidden flex items-center justify-center text-xs text-white/60">
-            갤러리
-          </div>
-          <button id="shutterBtn" class="w-18 h-18 rounded-full border-4 border-white flex items-center justify-center p-1 active:scale-95 transition">
-            <div class="w-14 h-14 rounded-full bg-white hover:bg-slate-200 transition"></div>
-          </button>
-          <div class="w-10 h-10 rounded-full flex items-center justify-center text-white/70 text-lg">
-            ⚡
-          </div>
-        </div>
-
-      </div>
+      </section>
 
     </div>
 
-    <!-- Bottom Setlog Navigation Bar -->
-    <nav id="bottomNavBar" class="absolute bottom-4 inset-x-6 z-40 flex items-center justify-between select-none">
-      
-      <button onclick="showToast('지헌이 소식이 궁금한 거지?')" class="w-12 h-12 rounded-full bg-white shadow-[0_4px_16px_rgba(0,0,0,0.08)] flex items-center justify-center text-slate-800 hover:bg-slate-50 active:scale-95 transition border border-slate-100">
-        <svg class="w-5 h-5 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
-        </svg>
-      </button>
+    <!-- [VIEW B] 책 상세 화면 -->
+    <div id="bookDetailView" class="hidden space-y-6">
 
-      <div class="flex items-center p-1 bg-[#e9ecf0] rounded-full shadow-inner">
-        <button id="navCameraBtn" class="px-5 py-2.5 rounded-full text-xs font-bold text-slate-500 hover:text-slate-800 transition">
-          카메라
-        </button>
-        <button id="navLogBtn" class="px-5 py-2.5 rounded-full text-xs font-bold bg-white text-slate-900 shadow-md transition">
-          로그
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <button onclick="goToHome()" class="text-xs text-stone-500 hover:text-stone-900 flex items-center gap-1.5 mb-2 transition">
+            <i class="fa-solid fa-arrow-left"></i>
+            서재로 돌아가기
+          </button>
+          <h1 id="bookDetailTitle" class="font-serif-kr text-xl sm:text-2xl font-bold text-stone-900 leading-tight">도서명</h1>
+          <p id="bookDetailAuthor" class="text-xs text-stone-500 mt-1">저자 정보</p>
+        </div>
+
+        <button onclick="openEditBookModal()" class="text-xs px-2.5 py-1.5 border border-clean-border rounded-lg text-stone-600 hover:bg-stone-50 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-pen-to-square text-[11px]"></i>
+          도서 정보 수정
         </button>
       </div>
 
-      <button onclick="showToast('알려 주고 싶은 건 직접 말해 줘')" class="w-12 h-12 rounded-full bg-white shadow-[0_4px_16px_rgba(0,0,0,0.08)] flex items-center justify-center text-slate-800 hover:bg-slate-50 active:scale-95 transition border border-slate-100">
-        <svg class="w-5 h-5 text-slate-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
-        </svg>
-      </button>
-
-    </nav>
-
-    <!-- Bottom Indicator bar for iPhone -->
-    <div class="w-full flex justify-center pb-1.5 pt-0.5 bg-transparent shrink-0">
-      <div class="w-32 h-1 bg-slate-900/40 rounded-full"></div>
-    </div>
-
-    <!-- CALENDAR DATE PICKER MODAL (9/14 ~ 9/26) -->
-    <div id="calendarModal" class="absolute inset-0 bg-black/60 z-50 flex items-end justify-center hidden backdrop-blur-[2px] transition-opacity">
-      <div class="w-full bg-white rounded-t-3xl p-5 shadow-2xl space-y-4 animate-in slide-in-from-bottom duration-200 max-h-[80%] flex flex-col">
-        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-          <div class="flex items-center space-x-2">
-            <span class="text-base">📅</span>
-            <h3 class="text-sm font-bold text-slate-900">날짜 선택 (9.14. ~ 9.26.)</h3>
+      <!-- 상단 뷰어 통일 바 -->
+      <div class="bg-white border border-clean-border rounded-2xl p-4 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-clean-border pb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-stone-100 text-stone-700 font-semibold text-[11px] uppercase tracking-wide">
+              뷰어 통일 약속
+            </span>
+            <span class="text-xs text-stone-500">페이지 불일치를 막기 위한 리더기 설정</span>
           </div>
-          <button id="closeCalendarModalBtn" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700">
-            ✕
+          <button onclick="openViewerSettingModal()" class="text-xs text-stone-600 hover:text-stone-900 underline font-medium">
+            설정 변경
           </button>
         </div>
 
-        <p class="text-[11px] text-slate-500">
-          원하는 날짜를 선택하면 해당 일자의 3칸 로그로 전환됩니다.
-        </p>
-
-        <!-- Dates Grid List -->
-        <div id="calendarDatesGrid" class="grid grid-cols-3 gap-2 overflow-y-auto hide-scrollbar py-1">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 text-xs">
+          <div>
+            <span class="block text-[10px] text-stone-400">전자책 플랫폼</span>
+            <span id="detailViewerPlatform" class="font-medium text-stone-800">밀리의 서재</span>
+          </div>
+          <div>
+            <span class="block text-[10px] text-stone-400">글꼴</span>
+            <span id="detailViewerFont" class="font-medium text-stone-800">기본 본문서체</span>
+          </div>
+          <div>
+            <span class="block text-[10px] text-stone-400">글자 크기 / 줄간격</span>
+            <span id="detailViewerSpacing" class="font-medium text-stone-800">보통 / 1.5</span>
+          </div>
+          <div>
+            <span class="block text-[10px] text-stone-400">독서 기간</span>
+            <span id="detailReadingPeriod" class="font-medium text-stone-800">2026.11.01 ~ 11.20</span>
+          </div>
         </div>
       </div>
+
+      <!-- 발췌문 등록 섹션 -->
+      <div class="bg-white border border-clean-border rounded-2xl p-5 shadow-xs space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-serif-kr font-bold text-sm text-stone-900 flex items-center gap-2">
+            <i class="fa-solid fa-highlighter text-stone-600 text-xs"></i>
+            마음에 드는 문장 남기기
+          </h3>
+          <span class="text-[11px] text-stone-400">페이지 순서로 자동 배치됩니다</span>
+        </div>
+
+        <div class="border border-dashed border-stone-200 rounded-xl p-3 bg-stone-50/50 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-xs text-stone-600">
+            <i class="fa-solid fa-camera text-stone-400 text-sm"></i>
+            <span>캡처 이미지를 올리면 글자를 자동으로 읽어와요</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="file" id="ocrFileInput" accept="image/*" class="hidden" onchange="handleOcrImageUpload(event)">
+            <button onclick="document.getElementById('ocrFileInput').click()" class="px-3 py-1.5 bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-medium rounded-lg transition shadow-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-image text-[11px]"></i>
+              캡처로 글자 읽기
+            </button>
+            <span id="ocrStatusText" class="text-xs text-stone-500 hidden">
+              <i class="fa-solid fa-spinner fa-spin text-stone-600 mr-1"></i> 인식 중...
+            </span>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs">
+              <span class="font-semibold text-stone-600">p.</span>
+              <input type="number" id="inputQuotePage" min="1" placeholder="페이지 번호" class="w-24 bg-transparent focus:outline-none font-mono font-semibold">
+            </div>
+            <span class="text-xs text-stone-400">뒤늦게 올려도 페이지 번호 순으로 정렬돼요</span>
+          </div>
+
+          <textarea id="inputQuoteText" rows="3" placeholder="기억하고 싶은 문장을 입력하거나 캡처를 업로드하세요." class="w-full p-3 font-serif-kr text-[13.5px] leading-relaxed bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300"></textarea>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+            <input type="text" id="inputQuoteNote" placeholder="이 문장에 대한 내 생각이나 나누고 싶은 질문 (선택)" class="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-stone-300">
+            <button onclick="submitQuote()" class="px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-check text-[11px]"></i>
+              발췌 등록
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 교환독서 발췌 피드 -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="font-serif-kr font-bold text-sm text-stone-900 flex items-center gap-2">
+            <i class="fa-solid fa-comments text-stone-600 text-xs"></i>
+            페이지별 나눔 기록
+          </h3>
+          <span id="quotesCountBadge" class="text-xs text-stone-500 font-mono">0개의 갈피</span>
+        </div>
+
+        <div id="quotesFeedList" class="space-y-4"></div>
+      </section>
+
     </div>
 
-    <!-- COMMENT INPUT MODAL SHEET -->
-    <div id="commentModal" class="absolute inset-0 bg-black/60 z-50 flex items-end justify-center hidden backdrop-blur-[2px] transition-opacity">
-      <div class="w-full bg-white rounded-t-3xl p-5 shadow-2xl space-y-3 animate-in slide-in-from-bottom duration-200">
-        <div class="flex items-center justify-between pb-1 border-b border-slate-100">
-          <span class="text-xs font-bold text-slate-700">댓글 남기기</span>
-          <button id="closeCommentModalBtn" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 active:scale-95 transition">
-            ✕
-          </button>
+  </main>
+
+  <!-- ==================== 모달 영역 ==================== -->
+
+  <!-- A. 내 프로필 설정 모달 -->
+  <div id="profileModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-xl border border-clean-border space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-clean-border">
+        <h3 class="font-serif-kr font-bold text-base text-stone-900">내 프로필 설정</h3>
+        <button onclick="closeModal('profileModal')" class="text-stone-400 hover:text-stone-700">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">닉네임 (아이디)</label>
+          <input type="text" id="profileNicknameInput" maxlength="12" placeholder="본인 닉네임 입력" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300">
         </div>
 
         <div>
-          <input type="text" 
-                 id="commentInputText" 
-                 placeholder="댓글 내용을 입력하세요..." 
-                 maxlength="60" 
-                 class="w-full px-4 py-3 rounded-2xl bg-slate-100 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-setlog-mint font-medium">
+          <label class="block font-semibold text-stone-700 mb-1">비밀번호 (회원코드)</label>
+          <div class="relative">
+            <input type="password" id="profileCodeInput" maxlength="8" placeholder="비밀번호 설정 및 확인" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300 tracking-widest font-mono">
+            <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-2.5 text-stone-400 hover:text-stone-700">
+              <i id="pwEyeIcon" class="fa-solid fa-eye text-xs"></i>
+            </button>
+          </div>
+          <span class="text-[10px] text-stone-400 mt-1 block">아이디-비밀번호 짝이 일치해야 내 프로필과 글을 수정·삭제할 수 있습니다.</span>
         </div>
 
-        <div class="pt-1">
-          <button id="submitCommentBtn" class="w-full py-3 bg-setlog-mint hover:bg-setlog-mintDark active:scale-98 text-slate-900 font-bold text-xs rounded-2xl shadow-sm transition flex items-center justify-center gap-1.5">
-            <span>등록하기</span>
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-            </svg>
-          </button>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1.5">대표 이모지</label>
+          <div class="grid grid-cols-6 gap-2 text-xl p-2 bg-stone-50 rounded-xl border border-stone-200 text-center" id="emojiPickerList">
+            <button type="button" onclick="selectProfileEmoji('🐱')" class="emoji-opt p-1 hover:bg-stone-200 rounded-lg">🐱</button>
+            <button type="button" onclick="selectProfileEmoji('🐰')" class="emoji-opt p-1 hover:bg-stone-200 rounded-lg">🐰</button>
+            <button type="button" onclick="selectProfileEmoji('🐻')" class="emoji-opt p-1 hover:bg-stone-200 rounded-lg">🐻</button>
+            <button type="button" onclick="selectProfileEmoji('🦊')" class="emoji-opt p-1 hover:bg-stone-200 rounded-lg">🦊</button>
+            <button type="button" onclick="selectProfileEmoji('🐤')" class="emoji-opt p-1 hover:bg-stone-200 rounded-lg">🐤</button>
+            <button type="button" onclick="selectProfileEmoji('🐼')" class="emoji-opt p-1 hover:bg-stone-200 rounded-lg">🐼</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">스탠딩 캐릭터 이미지 URL (GitHub 등)</label>
+          <input type="text" id="profileCustomImageInput" placeholder="https://.../character.png" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300">
+          <span class="text-[10px] text-stone-400 mt-1 block">투명 배경의 세로형 이미지 링크를 넣으면 라운지에 예쁘게 서 있어요.</span>
         </div>
       </div>
-    </div>
 
-    <!-- Toast Notification Overlay -->
-    <div id="toastBox" class="fixed top-12 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-medium backdrop-blur-md opacity-0 pointer-events-none transition duration-300 z-[60] shadow-lg">
-      메시지
+      <div class="pt-2 flex items-center gap-2">
+        <button type="button" onclick="deleteProfileAndReset()" class="px-3 py-3 border border-red-200 text-red-600 hover:bg-red-50 rounded-xl text-xs font-semibold transition whitespace-nowrap">
+          프로필 삭제
+        </button>
+        <button onclick="saveProfile()" class="flex-1 py-3 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-semibold shadow-xs transition">
+          프로필 저장
+        </button>
+      </div>
     </div>
-
   </div>
 
+  <!-- B. 라운지: 내 독서 위치 & 카드 색상 모달 -->
+  <div id="updateLoungeModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-xl border border-clean-border space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-clean-border">
+        <h3 class="font-serif-kr font-bold text-base text-stone-900">내 독서 위치 갱신</h3>
+        <button onclick="closeModal('updateLoungeModal')" class="text-stone-400 hover:text-stone-700">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">읽고 있는 책</label>
+          <select id="loungeBookSelect" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300"></select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="flex-1">
+            <label class="block font-semibold text-stone-700 mb-1">현재 머무는 페이지</label>
+            <input type="number" id="loungePageInput" min="1" placeholder="예: 84" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300 font-mono">
+          </div>
+          <div class="w-24">
+            <label class="block font-semibold text-stone-700 mb-1">완독 여부</label>
+            <select id="loungeCompletedSelect" class="w-full px-2 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300">
+              <option value="false">읽는 중</option>
+              <option value="true">완독 👏</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">지금 드는 생각 / 짧은 메모</label>
+          <input type="text" id="loungeMemoInput" maxlength="35" placeholder="예: 3장 문장이 너무 좋다..." class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">카드 배경 색상 (선택)</label>
+          <div class="flex items-center gap-2">
+            <div class="relative flex items-center">
+              <input type="color" id="loungeColorPicker" oninput="handleColorPickerChange(this.value)" class="w-9 h-9 p-0.5 rounded-xl border border-stone-200 cursor-pointer bg-white">
+            </div>
+            <div class="flex-1 relative">
+              <span class="absolute left-3 top-2 text-stone-400 font-mono text-xs">#</span>
+              <input type="text" id="loungeColorInput" maxlength="7" placeholder="FFFFFF (미입력 시 흰색)" oninput="handleColorTextChange(this.value)" class="w-full pl-7 pr-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-mono text-xs focus:outline-none focus:ring-2 focus:ring-stone-300">
+            </div>
+            <button type="button" onclick="resetCardColorToDefault()" class="px-2.5 py-2 text-[11px] bg-stone-100 hover:bg-stone-200 text-stone-600 rounded-xl transition whitespace-nowrap">
+              기본 흰색
+            </button>
+          </div>
+          <span class="text-[10px] text-stone-400 mt-1 block">원하는 HEX/RGB 코드를 적거나 색상판을 눌러 바로 지정하세요.</span>
+        </div>
+      </div>
+
+      <div class="pt-2 flex items-center gap-2">
+        <button id="loungeDeleteBtn" type="button" onclick="deleteLoungeStatus()" class="px-3 py-3 border border-red-200 text-red-600 hover:bg-red-50 rounded-xl text-xs font-semibold transition hidden">
+          위치 삭제
+        </button>
+        <button onclick="saveLoungeStatus()" class="flex-1 py-3 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-semibold shadow-xs transition">
+          라운지에 반영하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- B-2. 다른 멤버 상세 프로필 및 지금까지 읽은 책 목록 모달 -->
+  <div id="memberDetailModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-xl border border-clean-border space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-clean-border">
+        <h3 class="font-serif-kr font-bold text-base text-stone-900">멤버 독서 기록</h3>
+        <button onclick="closeModal('memberDetailModal')" class="text-stone-400 hover:text-stone-700">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- 상단 현재 프로필 카드 정보 -->
+      <div id="memberDetailTopCard" class="rounded-2xl p-4 border border-clean-border flex items-center gap-3.5"></div>
+
+      <!-- 하단 지금까지 읽은 책 목록 -->
+      <div class="space-y-2 text-xs">
+        <div class="flex items-center justify-between text-stone-500 font-semibold px-0.5">
+          <span class="flex items-center gap-1.5">
+            <i class="fa-solid fa-book-open text-[11px] text-stone-400"></i>
+            지금까지 읽은 책
+          </span>
+          <span id="memberHistoryCount" class="font-mono text-[11px] text-stone-400">0권</span>
+        </div>
+        <div id="memberHistoryList" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="pt-1">
+        <button onclick="closeModal('memberDetailModal')" class="w-full py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-semibold transition">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- C. 새 책 추가 모달 -->
+  <div id="addBookModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-xl border border-clean-border space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-clean-border">
+        <h3 class="font-serif-kr font-bold text-base text-stone-900">새 책 꽂기</h3>
+        <button onclick="closeModal('addBookModal')" class="text-stone-400 hover:text-stone-700">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">도서 제목 *</label>
+          <input type="text" id="newBookTitle" placeholder="예: 소년이 온다" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300">
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">저자</label>
+          <input type="text" id="newBookAuthor" placeholder="예: 한강" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300">
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">표지 이미지 링크 (선택)</label>
+          <input type="text" id="newBookCoverUrl" placeholder="https://.../cover.jpg (비워두면 기본 책등 생성)" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-stone-700 mb-1">총 페이지 수</label>
+            <input type="number" id="newBookTotalPages" value="300" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300 font-mono">
+          </div>
+          <div>
+            <label class="block font-semibold text-stone-700 mb-1">독서 기간</label>
+            <input type="text" id="newBookPeriod" placeholder="11.10 ~ 11.24" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300">
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <button onclick="saveNewBook()" class="w-full py-3 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-semibold shadow-xs transition">
+          서재에 꽂기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- D. 책 정보 수정 모달 -->
+  <div id="editBookModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-xl border border-clean-border space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-clean-border">
+        <h3 class="font-serif-kr font-bold text-base text-stone-900">도서 정보 수정</h3>
+        <button onclick="closeModal('editBookModal')" class="text-stone-400 hover:text-stone-700">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">도서 제목</label>
+          <input type="text" id="editBookTitle" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300">
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">저자</label>
+          <input type="text" id="editBookAuthor" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300">
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">표지 이미지 링크</label>
+          <input type="text" id="editBookCoverUrl" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-stone-700 mb-1">총 페이지 수</label>
+            <input type="number" id="editBookTotalPages" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300 font-mono">
+          </div>
+          <div>
+            <label class="block font-semibold text-stone-700 mb-1">독서 기간</label>
+            <input type="text" id="editBookPeriod" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300">
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2 flex items-center gap-2">
+        <button type="button" onclick="deleteCurrentBook()" class="px-3.5 py-3 border border-red-200 text-red-600 hover:bg-red-50 rounded-xl text-xs font-semibold transition">
+          책 삭제
+        </button>
+        <button onclick="saveEditedBook()" class="flex-1 py-3 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-semibold shadow-xs transition">
+          변경 사항 저장
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- E. 뷰어 통일 설정 모달 -->
+  <div id="viewerSettingModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-xl border border-clean-border space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-clean-border">
+        <h3 class="font-serif-kr font-bold text-base text-stone-900">뷰어 통일 설정</h3>
+        <button onclick="closeModal('viewerSettingModal')" class="text-stone-400 hover:text-stone-700">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">전자책 플랫폼</label>
+          <select id="settingPlatform" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300">
+            <option value="밀리의 서재">밀리의 서재</option>
+            <option value="알라딘 전자책">알라딘 전자책</option>
+            <option value="리디북스 (RIDI)">리디북스 (RIDI)</option>
+            <option value="예스24 크레마">예스24 크레마</option>
+            <option value="교보문고 sam">교보문고 sam</option>
+            <option value="기타">기타 / 커스텀</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">글꼴 (서체)</label>
+          <input type="text" id="settingFont" placeholder="예: 코펍명조, 나눔명조" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl">
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">글자 크기 & 줄간격</label>
+          <input type="text" id="settingSpacing" placeholder="예: 기본 3단계 / 줄간격 1.5배" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl">
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <button onclick="saveViewerSettings()" class="w-full py-3 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-semibold shadow-xs transition">
+          설정 저장
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- F. 문장 인용 답글 등록 모달 -->
+  <div id="quoteReplyModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-xl border border-clean-border space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-clean-border">
+        <h3 class="font-serif-kr font-bold text-base text-stone-900 flex items-center gap-2">
+          <i class="fa-solid fa-quote-left text-stone-600 text-xs"></i>
+          문장 인용하여 답글 남기기
+        </h3>
+        <button onclick="closeModal('quoteReplyModal')" class="text-stone-400 hover:text-stone-700">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-stone-500 mb-1 text-[11px]">인용한 구절</label>
+          <div id="replyModalQuotedText" class="p-3 bg-brand-50 rounded-xl border-l-[3px] border-stone-700 font-serif-kr text-[12.5px] italic text-stone-800 max-h-32 overflow-y-auto"></div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">내 생각 남기기</label>
+          <textarea id="replyModalInput" rows="3" placeholder="이 문장에 대해 떠오른 생각이나 답글을 남겨주세요." class="w-full p-3 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300"></textarea>
+        </div>
+      </div>
+
+      <div class="pt-1">
+        <button onclick="submitQuotedReply()" class="w-full py-3 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-semibold shadow-xs transition">
+          답글 등록
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- G. 발췌문 수정 모달 -->
+  <div id="editQuoteModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-xl border border-clean-border space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-clean-border">
+        <h3 class="font-serif-kr font-bold text-base text-stone-900 flex items-center gap-2">
+          <i class="fa-solid fa-pen text-stone-600 text-xs"></i>
+          발췌문 수정
+        </h3>
+        <button onclick="closeModal('editQuoteModal')" class="text-stone-400 hover:text-stone-700">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="flex items-center gap-2 bg-stone-50 px-3 py-2 rounded-xl border border-stone-200">
+          <span class="font-semibold text-stone-600">페이지:</span>
+          <input type="number" id="editQuotePage" min="1" class="w-20 bg-transparent font-mono focus:outline-none font-semibold">
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">발췌 문장</label>
+          <textarea id="editQuoteText" rows="3" class="w-full p-3 font-serif-kr text-[13.5px] leading-relaxed bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300"></textarea>
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">내 생각 / 질문 메모</label>
+          <input type="text" id="editQuoteNote" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300">
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <button onclick="saveEditedQuote()" class="w-full py-3 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-semibold shadow-xs transition">
+          수정사항 저장
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- H. 댓글(인용 답글) 수정 모달 -->
+  <div id="editReplyModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-xl border border-clean-border space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-clean-border">
+        <h3 class="font-serif-kr font-bold text-base text-stone-900 flex items-center gap-2">
+          <i class="fa-solid fa-pen text-stone-600 text-xs"></i>
+          답글 수정
+        </h3>
+        <button onclick="closeModal('editReplyModal')" class="text-stone-400 hover:text-stone-700">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <label class="block font-semibold text-stone-700">내 생각 / 답변</label>
+        <textarea id="editReplyContent" rows="3" class="w-full p-3 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300"></textarea>
+      </div>
+
+      <div class="pt-2">
+        <button onclick="saveEditedReply()" class="w-full py-3 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-semibold shadow-xs transition">
+          답글 저장
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 메시지 박스 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-stone-900/90 text-white text-xs px-4 py-2.5 rounded-full shadow-lg transition-opacity duration-300 opacity-0 pointer-events-none z-50">
+    알림 내용
+  </div>
+
+  <!-- ==================== 자바스크립트 로직 ==================== -->
   <script>
-    const DEFAULT_PROFILE_IMG = './images/m4.png';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwrO5BO_c5GPaGkBf45xUgvtjCMCEocXw1KoamBRGUXd-2QDXRxHBGuVrfkCO6CyjpI/exec';
 
-    // Google Sheets API Web App 배포 URL
-    const GOOGLE_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbybJFxTUOjHUvBuhx_cppWhrLqEWAIVM2z6u-u-Qjx5La-q_Lfjl5QnGzJiN9GiRvk9/exec"; 
+    const STORAGE_KEY_DATA = 'seoro_bookclub_data_v2';
+    const STORAGE_KEY_USER = 'seoro_bookclub_user_v2';
 
-    // 지원 날짜 목록: 2026.09.14 ~ 2026.09.26 (총 13일)
-    const DATE_LIST = [
-      "2026.09.14", "2026.09.15", "2026.09.16", "2026.09.17",
-      "2026.09.18", "2026.09.19", "2026.09.20", "2026.09.21",
-      "2026.09.22", "2026.09.23", "2026.09.24", "2026.09.25", "2026.09.26"
-    ];
-
-    function createDateSlots(defaultTime1, defaultTime2, defaultTime3) {
-      return [
-        { id: "slot-0", time: defaultTime1, caption: null, image: null, comments: [] },
-        { id: "slot-1", time: defaultTime2, caption: null, image: null, comments: [] },
-        { id: "slot-2", time: defaultTime3, caption: null, image: null, comments: [] }
-      ];
-    }
-
-    const GROUP_FEED_DATABASE = {
-      "재난관리국": {},
-      "제2 팀": {}
+    const DEFAULT_DATA = {
+      books: [],
+      lounge: []
     };
 
-    DATE_LIST.forEach(date => {
-      GROUP_FEED_DATABASE["재난관리국"][date] = createDateSlots("09:30", "12:00", "18:00");
-      GROUP_FEED_DATABASE["제2 팀"][date] = createDateSlots("10:15", "14:00", "19:30");
+    let state = {
+      data: null,
+      user: null,
+      currentBookId: null,
+      activeQuoteContext: {
+        quoteId: null,
+        snippet: ''
+      },
+      editingQuoteId: null,
+      editingReplyContext: {
+        quoteId: null,
+        replyId: null
+      },
+      selectedCardColor: '#FFFFFF'
+    };
+
+    /* ====================================================================
+       초기화 & 저장소 로직
+       ==================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadInitialState();
+      renderApp();
+
+      if (SCRIPT_URL) {
+        fetchRemoteData(true);
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && SCRIPT_URL) {
+          fetchRemoteData(true);
+        }
+      });
+
+      setInterval(() => {
+        if (!document.hidden && SCRIPT_URL) {
+          fetchRemoteData(true);
+        }
+      }, 15000);
     });
 
-    GROUP_FEED_DATABASE["재난관리국"]["2026.09.14"][0] = {
-      id: "slot-0",
-      time: "10:10",
-      caption: "지헌이 오늘 브런치~",
-      image: "./images/091400.jpeg",
-      comments: []
-    };
-    GROUP_FEED_DATABASE["재난관리국"]["2026.09.14"][1] = {
-      id: "slot-1",
-      time: "13:40",
-      caption: "합격했어",
-      image: "./images/091401.png",
-      comments: []
-    };
-    GROUP_FEED_DATABASE["재난관리국"]["2026.09.14"][2] = {
-      id: "slot-2",
-      time: "23:32",
-      caption: "축하를 위한 저녁 식사",
-      image: "./images/091402.jpeg",
-      comments: []
-    };    
-  GROUP_FEED_DATABASE["재난관리국"]["2026.09.15"][0] = {
-      id: "slot-0",
-      time: "11:42",
-      caption: "기념 문구~ 고양이 귀여워",
-      image: "./images/091500.png",
-      comments: []
-    };    
-  GROUP_FEED_DATABASE["재난관리국"]["2026.09.15"][1] = {
-      id: "slot-1",
-      time: "13:22",
-      caption: "축하 디저트",
-      image: "./images/091501.png",
-      comments: []
-    };    
-  GROUP_FEED_DATABASE["재난관리국"]["2026.09.15"][2] = {
-      id: "slot-2",
-      time: "00:18",
-      caption: "한강 라면 먹고 싶었어",
-      image: "./images/091502.png",
-      comments: []
-    };    
-   GROUP_FEED_DATABASE["제2 팀"]["2026.09.15"][2] = {
-      id: "slot-2",
-      time: "02:55",
-      caption: "같은 팀 요원들과 첫 매뉴얼 작성 업무",
-      image: "./images/91502.png",
-      comments: []
-    };    
-   GROUP_FEED_DATABASE["재난관리국"]["2026.09.16"][1] = {
-      id: "slot-1",
-      time: "14:17",
-      caption: "룸메랑 같은 팀이랑 식사 입맛이 없어",
-      image: "./images/91601.jpeg",
-      comments: []
-    };    
-    
-    const VLOG_ENTRIES = [
-      {
-        date: "2022.01.11",
-        image: "./images/jhc.jpeg",
-        note: "아무것도 보이지 않고 들리지 않아서 좋아."
-      },
-      {
-        date: "2021.11.12",
-        image: "./images/jhb.jpeg",
-        note: "구분이 되지 않아......."
-      },
-      {
-        date: "2021.07.14",
-        image: "./images/jha.jpeg",
-        note: "개봉 예정 영화. 지헌이 어디 있게?"
+    function loadInitialState() {
+      const savedUser = localStorage.getItem(STORAGE_KEY_USER);
+      state.user = savedUser ? JSON.parse(savedUser) : generateDefaultUser();
+      localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(state.user));
+
+      const savedData = localStorage.getItem(STORAGE_KEY_DATA);
+      state.data = savedData ? JSON.parse(savedData) : JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function generateDefaultUser() {
+      const code = Math.floor(1000 + Math.random() * 9000).toString();
+      return {
+        nickname: '갈피' + code.slice(-2),
+        code: code,
+        characterEmoji: '🐱',
+        customImageUrl: ''
+      };
+    }
+
+    function syncUserProfileFromRemote() {
+      if (!state.user || !state.data || !state.data.lounge) return;
+      const myRecord = state.data.lounge.find(l => l.nickname === state.user.nickname);
+      if (myRecord) {
+        const codeMatches = !myRecord.code || myRecord.code === state.user.code;
+        if (codeMatches && myRecord.customImageUrl && !state.user.customImageUrl) {
+          state.user.customImageUrl = myRecord.customImageUrl;
+          localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(state.user));
+        }
       }
-    ];
-
-    // 💡 각 표정별(😊, 😢, 😆, 😮) 개별 카운트 저장소
-    const slotReactionsState = {};
-
-    function getSlotReactionKey(group, date, slotId) {
-      return `${group}_${date}_${slotId}`;
-    }
-    
-// 상태 관리 (오전 9시 기준 하루 갱신)
-    const now = new Date();
-    const effectiveDate = new Date(now.getTime() - (9 * 60 * 60 * 1000));
-    const curMonth = effectiveDate.getMonth() + 1;
-    const curDay = effectiveDate.getDate();
-    
-    const defaultDate = (curMonth === 9 && curDay >= 14 && curDay <= 26)
-      ? `2026.09.${curDay < 10 ? '0' + curDay : curDay}`
-      : "2026.09.14";
-    
-    let activeGroupName = "재난관리국";
-    let selectedDate = defaultDate;
-    let currentTab = "log";
-    let currentVlogIndex = 0;
-    let activeCommentSlotId = null;
-    let commentRotationInterval = null;
-    const slotCommentIndices = {};
-
-    // DOM Elements
-    const logView = document.getElementById('logView');
-    const cameraView = document.getElementById('cameraView');
-    const vlogDetailView = document.getElementById('vlogDetailView');
-    const groupFeedView = document.getElementById('groupFeedView');
-    const mainAppHeader = document.getElementById('mainAppHeader');
-    const bottomNavBar = document.getElementById('bottomNavBar');
-
-    const navLogBtn = document.getElementById('navLogBtn');
-    const navCameraBtn = document.getElementById('navCameraBtn');
-    const toastBox = document.getElementById('toastBox');
-
-    const groupBackBtn = document.getElementById('groupBackBtn');
-    const groupCalendarBtn = document.getElementById('groupCalendarBtn');
-    const groupTitleText = document.getElementById('groupTitleText');
-    const currentDateBadge = document.getElementById('currentDateBadge');
-    const groupSlotsContainer = document.getElementById('groupSlotsContainer');
-
-    const calendarModal = document.getElementById('calendarModal');
-    const closeCalendarModalBtn = document.getElementById('closeCalendarModalBtn');
-    const calendarDatesGrid = document.getElementById('calendarDatesGrid');
-
-    const commentModal = document.getElementById('commentModal');
-    const closeCommentModalBtn = document.getElementById('closeCommentModalBtn');
-    const commentInputText = document.getElementById('commentInputText');
-    const submitCommentBtn = document.getElementById('submitCommentBtn');
-
-    const vlogBannerCard = document.getElementById('vlogBannerCard');
-    const vlogBackBtn = document.getElementById('vlogBackBtn');
-    const vlogSwipeCard = document.getElementById('vlogSwipeCard');
-    const vlogCardImage = document.getElementById('vlogCardImage');
-    const vlogCardDate = document.getElementById('vlogCardDate');
-    const vlogCardNote = document.getElementById('vlogCardNote');
-    const vlogPageCounter = document.getElementById('vlogPageCounter');
-    const prevVlogBtn = document.getElementById('prevVlogBtn');
-    const nextVlogBtn = document.getElementById('nextVlogBtn');
-
-    function updateClock() {
-      const d = new Date();
-      let hours = d.getHours();
-      let minutes = d.getMinutes();
-      const formatted = `${hours}:${minutes < 10 ? '0' + minutes : minutes}`;
-      const statusBarTime = document.getElementById('statusBarTime');
-      if (statusBarTime) statusBarTime.innerText = formatted;
-    }
-    setInterval(updateClock, 1000);
-    updateClock();
-
-    function showToast(text) {
-      if (!toastBox) return;
-      toastBox.innerText = text;
-      toastBox.classList.remove('opacity-0');
-      toastBox.classList.add('opacity-100');
-      setTimeout(() => {
-        toastBox.classList.remove('opacity-100');
-        toastBox.classList.add('opacity-0');
-      }, 2000);
     }
 
-    // Google Sheets 동기화
-    async function fetchFromGoogleSheet() {
-      if (!GOOGLE_SHEET_API_URL) return;
+    function saveDataLocally() {
+      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(state.data));
+    }
+
+    function autoSync() {
+      saveDataLocally();
+      if (SCRIPT_URL) {
+        sendRemoteData();
+      }
+    }
+
+    async function sendRemoteData() {
+      if (!SCRIPT_URL) return;
       try {
-        const response = await fetch(GOOGLE_SHEET_API_URL);
-        const data = await response.json();
-        if (Array.isArray(data)) {
-          data.forEach(item => {
-            const { group, date, slot, action, author, content } = item;
-            if (group && date && slot) {
-              if (action === 'comment') {
-                if (GROUP_FEED_DATABASE[group] && GROUP_FEED_DATABASE[group][date]) {
-                  const targetSlot = GROUP_FEED_DATABASE[group][date].find(s => s.id === slot);
-                  if (targetSlot) {
-                    const formattedComment = (author && author !== '익명') ? `${author}: ${content}` : `${content}`;
-                    if (!targetSlot.comments.includes(formattedComment)) {
-                      targetSlot.comments.unshift(formattedComment);
-                    }
-                  }
-                }
-              } else if (action === 'reaction') {
-                const key = getSlotReactionKey(group, date, slot);
-                if (!slotReactionsState[key]) {
-                  slotReactionsState[key] = { '🥰': 0, '😢': 0, '😆': 0, '😮': 0 };
-                }
-                const emoji = item.emoji || content || '🥰';
-                if (slotReactionsState[key][emoji] !== undefined) {
-                  slotReactionsState[key][emoji] += 1;
-                } else {
-                  slotReactionsState[key][emoji] = 1;
-                }
-              }
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'save',
+            payload: state.data
+          })
+        });
+      } catch (err) {
+        console.warn('동기화 실패:', err);
+      }
+    }
+
+    async function fetchRemoteData(silent = false) {
+      if (!SCRIPT_URL) return;
+      try {
+        const separator = SCRIPT_URL.includes('?') ? '&' : '?';
+        const res = await fetch(`${SCRIPT_URL}${separator}action=get&t=${Date.now()}`);
+        if (res.ok) {
+          const remoteJson = await res.json();
+          if (remoteJson && Array.isArray(remoteJson.books)) {
+            const currentStr = JSON.stringify(state.data);
+            const remoteStr = JSON.stringify(remoteJson);
+            if (currentStr !== remoteStr) {
+              state.data = remoteJson;
+              saveDataLocally();
+              syncUserProfileFromRemote();
+              renderApp();
+              if (!silent) showToast('새로운 나눔 기록을 불러왔습니다.');
+            } else {
+              syncUserProfileFromRemote();
             }
-          });
-          if (!groupFeedView.classList.contains('hidden')) {
-            renderGroupFeed();
-            startCommentRotation();
           }
         }
       } catch (err) {
-        console.debug('Sheets fetch skipped or offline mode');
+        if (!silent) console.warn('원격 데이터 가져오기 실패:', err);
       }
     }
 
-    function switchTab(tab) {
-      currentTab = tab;
-      if (vlogDetailView) vlogDetailView.classList.add('hidden');
-      if (groupFeedView) groupFeedView.classList.add('hidden');
-
-      if (tab === 'log') {
-        if (mainAppHeader) mainAppHeader.classList.remove('hidden');
-        if (logView) logView.classList.remove('hidden');
-        if (cameraView) cameraView.classList.add('hidden');
-
-        if (navLogBtn) navLogBtn.className = "px-5 py-2.5 rounded-full text-xs font-bold bg-white text-slate-900 shadow-md transition";
-        if (navCameraBtn) navCameraBtn.className = "px-5 py-2.5 rounded-full text-xs font-bold text-slate-500 hover:text-slate-800 transition";
-      } else {
-        if (mainAppHeader) mainAppHeader.classList.add('hidden');
-        if (logView) logView.classList.add('hidden');
-        if (cameraView) cameraView.classList.remove('hidden');
-
-        if (navCameraBtn) navCameraBtn.className = "px-5 py-2.5 rounded-full text-xs font-bold bg-white text-slate-900 shadow-md transition";
-        if (navLogBtn) navLogBtn.className = "px-5 py-2.5 rounded-full text-xs font-bold text-slate-500 hover:text-slate-800 transition";
+    /* ====================================================================
+       렌더링 로직
+       ==================================================================== */
+    function renderApp() {
+      updateHeaderProfileUI();
+      renderLounge();
+      renderBookshelf();
+      if (state.currentBookId) {
+        const book = state.data.books.find(b => b.id === state.currentBookId);
+        if (book) renderBookDetail(book);
       }
     }
 
-    if (navLogBtn) navLogBtn.addEventListener('click', () => switchTab('log'));
-    if (navCameraBtn) navCameraBtn.addEventListener('click', () => switchTab('camera'));
-
-    function createNoiseCanvas() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 180;
-      canvas.height = 130;
-      canvas.className = "absolute inset-0 w-full h-full object-cover pointer-events-none opacity-80 mix-blend-multiply rounded-3xl";
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return canvas;
-
-      function renderNoise() {
-        const imgData = ctx.createImageData(canvas.width, canvas.height);
-        const buffer = new Uint32Array(imgData.data.buffer);
-        const len = buffer.length;
-        for (let i = 0; i < len; i++) {
-          const shade = Math.floor(Math.random() * 70) + 175;
-          buffer[i] = (255 << 24) | (shade << 16) | (shade << 8) | shade;
-        }
-        ctx.putImageData(imgData, 0, 0);
-      }
-      renderNoise();
-      setInterval(renderNoise, 160);
-      return canvas;
+    function updateHeaderProfileUI() {
+      if (!state.user) return;
+      const navCharIcon = document.getElementById('navCharIcon');
+      const navNickname = document.getElementById('navNickname');
+      if (navCharIcon) navCharIcon.textContent = state.user.characterEmoji || '🐱';
+      if (navNickname) navNickname.textContent = state.user.nickname;
     }
 
-    window.openGroupFeed = function(groupName) {
-      activeGroupName = groupName || "재난관리국";
-      if (groupTitleText) groupTitleText.innerText = activeGroupName;
-      const initialParts = selectedDate.split('.');
-      if (currentDateBadge) currentDateBadge.innerText = `${parseInt(initialParts[1], 10)}. ${parseInt(initialParts[2], 10)}.`;
+    /* Reading Lounge 렌더링 (본인 카드 클릭 = 수정 창, 타인 카드 클릭 = 상세+독서이력 창) */
+    function renderLounge() {
+      const container = document.getElementById('loungeContainer');
+      if (!container) return;
+      container.innerHTML = '';
 
-      if (logView) logView.classList.add('hidden');
-      if (mainAppHeader) mainAppHeader.classList.add('hidden');
-      if (bottomNavBar) bottomNavBar.classList.add('hidden');
-      if (vlogDetailView) vlogDetailView.classList.add('hidden');
-      if (cameraView) cameraView.classList.add('hidden');
-      if (groupFeedView) groupFeedView.classList.remove('hidden');
-
-      renderGroupFeed();
-      startCommentRotation();
-    };
-
-    function closeGroupFeed() {
-      if (commentRotationInterval) clearInterval(commentRotationInterval);
-      if (groupFeedView) groupFeedView.classList.add('hidden');
-      if (mainAppHeader) mainAppHeader.classList.remove('hidden');
-      if (bottomNavBar) bottomNavBar.classList.remove('hidden');
-      if (logView) logView.classList.remove('hidden');
-    }
-
-    if (groupBackBtn) groupBackBtn.addEventListener('click', closeGroupFeed);
-
-    function getSlotComment(slotObj) {
-      if (!slotObj || !slotObj.comments || slotObj.comments.length === 0) return "";
-      return slotObj.comments[0];
-    }
-
-    function renderGroupFeed() {
-      if (!groupSlotsContainer) return;
-      groupSlotsContainer.innerHTML = "";
-
-      const groupData = GROUP_FEED_DATABASE[activeGroupName] || {};
-      const slots = groupData[selectedDate] || createDateSlots("09:00", "13:00", "18:00");
-
-      for (let i = 0; i < 3; i++) {
-        const item = slots[i] || { id: `slot-${i}`, time: "12:00", caption: null, image: null, comments: [] };
-        const slotEl = document.createElement('div');
-        slotEl.className = "w-full aspect-[16/9] min-h-[170px] rounded-3xl overflow-visible relative shadow-sm border border-slate-200/70 flex flex-col justify-between p-3.5 select-none transition shrink-0 bg-zinc-100";
-
-        const reactionKey = getSlotReactionKey(activeGroupName, selectedDate, item.id);
-        const reactions = slotReactionsState[reactionKey] || { '🥰': 0, '😢': 0, '😆': 0, '😮': 0 };
-
-        if (item.image) {
-          const hasComments = item.comments && item.comments.length > 0;
-          const currentComment = hasComments ? getSlotComment(item) : "";
-
-          // 💡 오른쪽 상단~중간에 댓글 버튼 위로 세로로 얹어지는 4종 표정 박스
-          const reactionsVerticalHTML = `
-            <div class="absolute right-3.5 bottom-12 z-20 flex flex-col items-center gap-1.5 bg-black/45 backdrop-blur-md p-1.5 rounded-full border border-white/10 shadow-lg">
-              ${['🥰', '😢', '😆', '😮'].map(em => {
-                const count = reactions[em] || 0;
-                return `
-                  <button class="emoji-vertical-btn flex flex-col items-center justify-center p-0.5 active:scale-125 transition-transform" data-slot="${item.id}" data-emoji="${em}" title="${em}">
-                    <span class="text-sm leading-none">${em}</span>
-                    <span class="emoji-count text-[9px] font-bold font-mono text-white/90 leading-tight mt-0.5">${count > 0 ? count : 0}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          `;
-
-          const bottomContentHTML = `
-            ${reactionsVerticalHTML}
-            <div class="relative z-20 flex items-end justify-between gap-2 w-full">
-              <!-- 말풍선 (왼쪽 하단) -->
-              <div class="comment-bubble-container flex-1 min-w-0 pr-1">
-                <div class="slot-comment-bubble comment-bubble-anim inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 text-slate-900 shadow-md backdrop-blur-md max-w-full ${hasComments ? '' : 'hidden'}">
-                  <div class="w-4 h-4 rounded-full overflow-hidden shrink-0 ring-1 ring-slate-200">
-                    <img src="./images/xoxo.png" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&auto=format&fit=crop&q=80';" class="w-full h-full object-cover">
-                  </div>
-                  <span class="slot-comment-text text-[11px] font-semibold truncate leading-tight" data-slot="${item.id}">
-                    ${currentComment}
-                  </span>
-                </div>
-              </div>
-
-              <!-- 댓글 작성 버튼 (오른쪽 하단) -->
-              <div class="relative flex items-center shrink-0">
-                <button class="comment-trigger-btn w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-md flex items-center justify-center text-white hover:text-setlog-mint transition active:scale-90 shadow-md border border-white/15" 
-                        data-slot="${item.id}" 
-                        title="댓글 남기기">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          `;
-
-          slotEl.innerHTML = `
-            <img src="${item.image}" alt="Feed Photo" class="absolute inset-0 w-full h-full object-cover z-0 rounded-3xl">
-            <div class="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/55 z-0 pointer-events-none rounded-3xl"></div>
-
-            <div class="relative z-10 flex items-center space-x-2">
-              <div class="w-6 h-6 rounded-full bg-white ring-1.5 ring-white/80 overflow-hidden flex items-center justify-center shadow">
-                <img src="./images/m4.png" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&auto=format&fit=crop&q=80';" alt="민지헌" class="w-full h-full object-cover">
-              </div>
-              <span class="text-xs font-bold text-white drop-shadow">민지헌</span>
-            </div>
-
-            <div class="relative z-10 my-auto w-full text-center flex flex-col items-center justify-center px-4">
-              <span class="text-base font-black tracking-wider text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] font-sans">
-                ${item.time}
-              </span>
-              <p class="text-sm font-bold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] mt-0.5 max-w-[240px] break-keep text-center">
-                ${item.caption || ''}
-              </p>
-            </div>
-
-            ${bottomContentHTML}
-          `;
-        } else {
-          slotEl.classList.add('noise-bg');
-          slotEl.appendChild(createNoiseCanvas());
-
-          const contentWrap = document.createElement('div');
-          contentWrap.className = "relative z-10 w-full h-full flex flex-col justify-between";
-          contentWrap.innerHTML = `
-            <div class="flex items-center space-x-2">
-              <div class="w-6 h-6 rounded-full bg-slate-200/90 ring-1 ring-slate-300 overflow-hidden flex items-center justify-center">
-                <img src="./images/m4.png" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&auto=format&fit=crop&q=80';" class="w-full h-full object-cover grayscale opacity-70">
-              </div>
-              <span class="text-xs font-bold text-slate-600">민지헌</span>
-            </div>
-
-            <div class="my-auto w-full text-center flex flex-col items-center justify-center">
-              <span class="text-base font-black tracking-widest text-slate-400/70 font-sans select-none">
-                ${item.time}
-              </span>
-            </div>
-
-            <div class="flex justify-end items-center">
-              <span class="text-[10px] text-slate-500 font-medium px-2 py-0.5 rounded-full bg-white/50 backdrop-blur-sm shadow-xs">기록 대기 중</span>
-            </div>
-          `;
-          slotEl.appendChild(contentWrap);
-        }
-
-        groupSlotsContainer.appendChild(slotEl);
+      const members = state.data.lounge || [];
+      if (members.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full py-6 text-center text-xs text-stone-400 bg-white rounded-2xl border border-clean-border">
+            아직 독서 위치를 등록한 멤버가 없어요. 첫 번째로 위치를 남겨보세요!
+          </div>
+        `;
+        return;
       }
 
-      attachSlotEventListeners();
-    }
+      members.forEach(m => {
+        const card = document.createElement('div');
+        const bg = m.cardColor || '#FFFFFF';
+        const isMe = !!(state.user && m.nickname === state.user.nickname);
 
-    function attachSlotEventListeners() {
-      // 댓글 작성 모달 트리거
-      document.querySelectorAll('.comment-trigger-btn').forEach(btn => {
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          activeCommentSlotId = btn.getAttribute('data-slot');
-          openCommentModal();
-        };
-      });
-
-      // 💡 세로로 나열된 각 표정 클릭 시 개별 카운트 증가 및 시트 전송
-      document.querySelectorAll('.emoji-vertical-btn').forEach(emojiBtn => {
-        emojiBtn.onclick = async (e) => {
-          e.stopPropagation();
-          const selectedEmoji = emojiBtn.getAttribute('data-emoji');
-          const slotId = emojiBtn.getAttribute('data-slot');
-
-          const reactionKey = getSlotReactionKey(activeGroupName, selectedDate, slotId);
-          if (!slotReactionsState[reactionKey]) {
-            slotReactionsState[reactionKey] = { '🥰': 0, '😢': 0, '😆': 0, '😮': 0 };
-          }
-
-          slotReactionsState[reactionKey][selectedEmoji] = (slotReactionsState[reactionKey][selectedEmoji] || 0) + 1;
-
-          // UI 숫자 즉시 반영
-          const countSpan = emojiBtn.querySelector('.emoji-count');
-          if (countSpan) {
-            countSpan.innerText = slotReactionsState[reactionKey][selectedEmoji];
-          }
-
-          showToast(`${selectedEmoji} 반응을 남겼습니다!`);
-
-          // 구글 시트 전송
-          if (GOOGLE_SHEET_API_URL) {
-            try {
-              await fetch(GOOGLE_SHEET_API_URL, {
-                method: 'POST',
-                mode: 'no-cors',
-                body: JSON.stringify({
-                  action: "reaction",
-                  emoji: selectedEmoji,
-                  content: selectedEmoji,
-                  group: activeGroupName,
-                  date: selectedDate,
-                  slot: slotId,
-                  author: "익명",
-                  timestamp: new Date().toISOString()
-                })
-              });
-            } catch (err) {
-              console.debug('Reaction offline logged');
-            }
-          }
-        };
-      });
-    }
-
-    function startCommentRotation() {
-      if (commentRotationInterval) {
-        clearInterval(commentRotationInterval);
-        commentRotationInterval = null;
-      }
-
-      commentRotationInterval = setInterval(() => {
-        const groupData = GROUP_FEED_DATABASE[activeGroupName] || {};
-        const slots = groupData[selectedDate] || [];
-
-        slots.forEach((slot) => {
-          if (slot.comments && slot.comments.length > 1) {
-            const rotKey = `${activeGroupName}_${selectedDate}_${slot.id}`;
-            if (slotCommentIndices[rotKey] === undefined) {
-              slotCommentIndices[rotKey] = 0;
-            }
-
-            slotCommentIndices[rotKey]++;
-            if (slotCommentIndices[rotKey] >= slot.comments.length) {
-              slotCommentIndices[rotKey] = 0;
-            }
-
-            const nextComment = slot.comments[slotCommentIndices[rotKey]];
-            const textSpan = document.querySelector(`.slot-comment-text[data-slot="${slot.id}"]`);
-            if (textSpan) {
-              textSpan.innerText = nextComment;
-            }
+        card.className = 'rounded-2xl p-3.5 border border-clean-border shadow-xs flex items-center gap-3 transition hover:shadow-md cursor-pointer relative';
+        card.style.backgroundColor = bg;
+        card.addEventListener('click', () => {
+          if (isMe) {
+            openUpdateLoungeModal();
+          } else {
+            openMemberDetailModal(m.nickname);
           }
         });
-      }, 2000);
-    }
 
-    function openCommentModal() {
-      if (!commentModal) return;
-      commentModal.classList.remove('hidden');
-      if (commentInputText) {
-        commentInputText.value = '';
-        setTimeout(() => commentInputText.focus(), 100);
-      }
-    }
-
-    function closeCommentModal() {
-      if (!commentModal) return;
-      commentModal.classList.add('hidden');
-    }
-
-    if (closeCommentModalBtn) closeCommentModalBtn.onclick = closeCommentModal;
-
-if (submitCommentBtn) {
-      submitCommentBtn.onclick = async () => {
-        const text = commentInputText ? commentInputText.value.trim() : '';
-        if (!text) {
-          showToast('댓글 내용을 입력해주세요.');
-          return;
+        let charHtml = '';
+        if (m.customImageUrl) {
+          charHtml = `
+            <div class="standing-char-slot">
+              <img src="${escapeHtml(m.customImageUrl)}" alt="${escapeHtml(m.nickname)}" onerror="this.onerror=null; this.parentElement.classList.add('emoji-slot'); this.parentElement.innerHTML='<span class=\\'text-2xl leading-none\\'>${m.characterEmoji || '🐱'}</span>';">
+            </div>
+          `;
+        } else {
+          charHtml = `
+            <div class="standing-char-slot emoji-slot">
+              <span class="text-3xl leading-none">${m.characterEmoji || '🐱'}</span>
+            </div>
+          `;
         }
 
-// 🔒 한글 입력 에러 방지 안전 검증
-        const enteredPw = prompt("셋로그 개설한 건 비밀이야") || "";
-        let encodedCheck = "";
-        try {
-          encodedCheck = btoa(enteredPw);
-        } catch (e) {
-          encodedCheck = "invalid_korean"; // 한글을 치면 에러가 나므로 틀린 값으로 처리
-        }
-
-        if (encodedCheck !== "OTUwMTEx") {
-          showToast("공무원은 품위 유지 의무 때문에 셋로그 금지야~");
-          return;
-        }
-
-        const author = '익명';
-        const groupData = GROUP_FEED_DATABASE[activeGroupName] || {};
-        const slots = groupData[selectedDate] || [];
-        const targetSlot = slots.find(s => s.id === activeCommentSlotId);
-        
-        if (targetSlot) {
-          if (!targetSlot.comments) targetSlot.comments = [];
-          targetSlot.comments.unshift(text);
-
-          const activeBubble = document.querySelector(`.slot-comment-text[data-slot="${activeCommentSlotId}"]`);
-          if (activeBubble) {
-            const parent = activeBubble.closest('.slot-comment-bubble');
-            if (parent) {
-              parent.classList.remove('hidden');
-              parent.classList.remove('comment-bubble-anim');
-              void parent.offsetWidth;
-              parent.classList.add('comment-bubble-anim');
-            }
-            activeBubble.innerText = text;
-          }
-        }
-
-        showToast('댓글이 정상 등록되었습니다.');
-        closeCommentModal();
-
-        if (GOOGLE_SHEET_API_URL) {
-          try {
-            await fetch(GOOGLE_SHEET_API_URL, {
-              method: 'POST',
-              mode: 'no-cors',
-              body: JSON.stringify({
-                action: "comment",
-                group: activeGroupName,
-                date: selectedDate,
-                slot: activeCommentSlotId,
-                author: author,
-                content: text,
-                timestamp: new Date().toISOString()
-              })
-            });
-          } catch (err) {
-            console.error('Google Sheet comment failed:', err);
-          }
-        }
-      };
-    }
-
-    function renderCalendarDates() {
-      if (!calendarDatesGrid) return;
-      calendarDatesGrid.innerHTML = "";
-
-DATE_LIST.forEach(date => {
-        const parts = date.split('.');
-        const dayLabel = `${parseInt(parts[1], 10)}. ${parseInt(parts[2], 10)}.`;
-        const isCurrent = (date === selectedDate);
-        
-        const btn = document.createElement('button');
-        btn.className = `py-2.5 px-3 rounded-2xl text-xs font-bold transition flex flex-col items-center justify-center border ${
-          isCurrent 
-            ? 'bg-setlog-mint text-slate-900 border-setlog-mintDark shadow-sm' 
-            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200'
-        }`;
-        
-        btn.innerHTML = `
-          <span class="text-[10px] text-slate-500 font-normal">2026</span>
-          <span class="text-sm font-extrabold font-mono">${dayLabel}</span>
+        card.innerHTML = `
+          ${charHtml}
+          <div class="flex-1 min-w-0 space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-bold text-xs text-stone-900 truncate">${escapeHtml(m.nickname)}</span>
+                ${isMe ? '<span class="text-[9px] px-1.5 py-0.5 bg-stone-200/80 text-stone-600 rounded font-medium shrink-0">나</span>' : ''}
+              </div>
+              <span class="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-stone-900 text-white shrink-0">
+                ${m.isCompleted ? '완독 🎉' : `p.${m.currentPage}`}
+              </span>
+            </div>
+            <div class="text-[11px] text-stone-600 truncate flex items-center gap-1">
+              <i class="fa-solid fa-book-open text-[10px] text-stone-400"></i>
+              <span class="font-medium">${escapeHtml(m.bookTitle)}</span>
+            </div>
+            <div class="text-[11px] text-stone-500 italic truncate">
+              "${escapeHtml(m.memo || '열심히 읽는 중')}"
+            </div>
+          </div>
         `;
-
-        btn.onclick = () => {
-          selectedDate = date;
-          if (currentDateBadge) currentDateBadge.innerText = dayLabel;
-          closeCalendarModal();
-          showToast(`${dayLabel} 로그로 이동했습니다.`);
-          renderGroupFeed();
-          startCommentRotation();
-        };
-
-        calendarDatesGrid.appendChild(btn);
+        container.appendChild(card);
       });
     }
 
-    function openCalendarModal() {
-      if (!calendarModal) return;
-      renderCalendarDates();
-      calendarModal.classList.remove('hidden');
+    /* 다른 멤버 프로필 상세 모달 열기 (메인 카드 정보 + 지금까지 읽은 책 목록) */
+    function openMemberDetailModal(nickname) {
+      const m = (state.data.lounge || []).find(l => l.nickname === nickname);
+      if (!m) return;
+
+      const topCard = document.getElementById('memberDetailTopCard');
+      topCard.style.backgroundColor = m.cardColor || '#FFFFFF';
+
+      let charHtml = '';
+      if (m.customImageUrl) {
+        charHtml = `
+          <div class="standing-char-slot">
+            <img src="${escapeHtml(m.customImageUrl)}" alt="${escapeHtml(m.nickname)}" onerror="this.onerror=null; this.parentElement.classList.add('emoji-slot'); this.parentElement.innerHTML='<span class=\\'text-3xl leading-none\\'>${m.characterEmoji || '🐱'}</span>';">
+          </div>
+        `;
+      } else {
+        charHtml = `
+          <div class="standing-char-slot emoji-slot">
+            <span class="text-3xl leading-none">${m.characterEmoji || '🐱'}</span>
+          </div>
+        `;
+      }
+
+      topCard.innerHTML = `
+        ${charHtml}
+        <div class="flex-1 min-w-0 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm text-stone-900 truncate">${escapeHtml(m.nickname)}</span>
+            <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-stone-900 text-white">
+              ${m.isCompleted ? '완독 🎉' : `p.${m.currentPage}`}
+            </span>
+          </div>
+          <div class="text-xs text-stone-700 truncate flex items-center gap-1.5">
+            <i class="fa-solid fa-book-open text-[10px] text-stone-400"></i>
+            <span class="font-medium">${escapeHtml(m.bookTitle)}</span>
+          </div>
+          <div class="text-[11px] text-stone-500 italic">
+            "${escapeHtml(m.memo || '열심히 읽는 중')}"
+          </div>
+        </div>
+      `;
+
+      // 지금까지 읽은 책 목록 구성
+      const historyMap = new Map();
+
+      if (Array.isArray(m.readingHistory)) {
+        m.readingHistory.forEach(item => {
+          if (item && item.bookTitle) {
+            historyMap.set(item.bookTitle, {
+              bookTitle: item.bookTitle,
+              currentPage: item.currentPage || 1,
+              isCompleted: !!item.isCompleted
+            });
+          }
+        });
+      }
+
+      (state.data.books || []).forEach(book => {
+        const userQuotes = (book.quotes || []).filter(q => q.authorNickname === m.nickname);
+        if (userQuotes.length > 0 && !historyMap.has(book.title)) {
+          const maxPage = Math.max(...userQuotes.map(q => Number(q.page) || 1));
+          historyMap.set(book.title, {
+            bookTitle: book.title,
+            currentPage: maxPage,
+            isCompleted: false
+          });
+        }
+      });
+
+      if (m.bookTitle) {
+        historyMap.set(m.bookTitle, {
+          bookTitle: m.bookTitle,
+          currentPage: m.currentPage || 1,
+          isCompleted: !!m.isCompleted
+        });
+      }
+
+      const historyList = Array.from(historyMap.values());
+      const listContainer = document.getElementById('memberHistoryList');
+      const countBadge = document.getElementById('memberHistoryCount');
+
+      countBadge.textContent = `${historyList.length}권`;
+      listContainer.innerHTML = '';
+
+      if (historyList.length === 0) {
+        listContainer.innerHTML = `
+          <div class="py-4 text-center text-stone-400 bg-stone-50 rounded-xl border border-stone-100">
+            아직 등록된 독서 기록이 없습니다.
+          </div>
+        `;
+      } else {
+        historyList.forEach(item => {
+          const statusLabel = item.isCompleted ? '(완독)' : `(p. ${item.currentPage})`;
+          const badgeStyle = item.isCompleted
+            ? 'text-emerald-700 font-semibold'
+            : 'text-stone-500 font-mono';
+
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 px-3 py-2 bg-stone-50 rounded-xl border border-stone-200/60';
+          row.innerHTML = `
+            <span class="font-serif-kr font-medium text-stone-800 truncate flex-1">${escapeHtml(item.bookTitle)}</span>
+            <span class="text-[11px] ${badgeStyle} shrink-0">${statusLabel}</span>
+          `;
+          listContainer.appendChild(row);
+        });
+      }
+
+      openModal('memberDetailModal');
     }
 
-    function closeCalendarModal() {
-      if (!calendarModal) return;
-      calendarModal.classList.add('hidden');
+    /* 책꽂이 렌더링 */
+    function renderBookshelf() {
+      const container = document.getElementById('bookshelfList');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (state.data.books.length === 0) {
+        container.innerHTML = `
+          <div class="w-full py-12 text-center text-xs text-stone-400">
+            꽂힌 책이 아직 없어요. 우측 상단의 <strong>[새 책 꽂기]</strong>를 눌러 첫 책을 등록해 보세요!
+          </div>
+        `;
+        return;
+      }
+
+      const spineColors = [
+        'bg-amber-50/90 border-amber-200 text-stone-800',
+        'bg-stone-100/90 border-stone-300 text-stone-800',
+        'bg-orange-50/90 border-orange-200 text-stone-800',
+        'bg-emerald-50/90 border-emerald-200 text-stone-800',
+        'bg-sky-50/90 border-sky-200 text-stone-800',
+        'bg-rose-50/90 border-rose-200 text-stone-800'
+      ];
+
+      state.data.books.forEach((book, idx) => {
+        const spine = document.createElement('div');
+        spine.className = 'cursor-pointer group relative flex flex-col items-center transition-all duration-200 hover:-translate-y-2';
+        spine.onclick = () => openBookDetail(book.id);
+
+        const quoteCount = (book.quotes || []).length;
+        const colorClass = spineColors[idx % spineColors.length];
+
+        if (book.coverUrl) {
+          spine.innerHTML = `
+            <div class="w-24 sm:w-28 h-36 sm:h-40 rounded-lg overflow-hidden shadow-sm border border-stone-200 bg-white relative transition group-hover:shadow-md">
+              <img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)}" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='https://placehold.co/120x160/F5F2EB/2C241D?text=Book';">
+              <span class="absolute bottom-1 right-1 bg-stone-900/80 text-white font-mono text-[9px] px-1.5 py-0.5 rounded backdrop-blur-xs">
+                ${quoteCount} 발췌
+              </span>
+            </div>
+            <div class="w-24 sm:w-28 mt-2 text-center">
+              <h4 class="font-serif-kr font-bold text-xs text-stone-800 truncate">${escapeHtml(book.title)}</h4>
+              <p class="text-[10px] text-stone-400 truncate">${escapeHtml(book.author || '')}</p>
+            </div>
+          `;
+        } else {
+          spine.innerHTML = `
+            <div class="w-20 sm:w-24 h-36 sm:h-40 rounded-lg ${colorClass} border shadow-xs p-2.5 flex flex-col justify-between transition-all group-hover:border-stone-400 group-hover:shadow-sm relative overflow-hidden">
+              <div class="absolute left-1.5 top-0 bottom-0 w-[1px] bg-stone-300/60"></div>
+              <div class="space-y-1 pl-1.5">
+                <span class="text-[9px] font-mono text-stone-400 block">${escapeHtml(book.readingPeriod || '')}</span>
+                <h4 class="font-serif-kr font-bold text-xs text-stone-900 line-clamp-3 leading-snug">${escapeHtml(book.title)}</h4>
+              </div>
+              <div class="flex items-center justify-between text-[10px] text-stone-400 pt-1.5 border-t border-stone-200/70 font-mono pl-1.5">
+                <span>${book.totalPages}p</span>
+                <span class="font-semibold text-stone-700">${quoteCount}💬</span>
+              </div>
+            </div>
+            <div class="w-20 sm:w-24 mt-2 text-center">
+              <p class="text-[10px] text-stone-400 truncate">${escapeHtml(book.author || '')}</p>
+            </div>
+          `;
+        }
+
+        container.appendChild(spine);
+      });
     }
 
-    if (groupCalendarBtn) groupCalendarBtn.onclick = openCalendarModal;
-    if (closeCalendarModalBtn) closeCalendarModalBtn.onclick = closeCalendarModal;
+    function openBookDetail(bookId) {
+      state.currentBookId = bookId;
+      const book = state.data.books.find(b => b.id === bookId);
+      if (!book) return;
 
-    // Vlog Card Render
-    function renderVlogCard(index) {
-      if (index < 0) index = 0;
-      if (index >= VLOG_ENTRIES.length) index = VLOG_ENTRIES.length - 1;
-      currentVlogIndex = index;
+      document.getElementById('homeView').classList.add('hidden');
+      document.getElementById('bookDetailView').classList.remove('hidden');
 
-      const item = VLOG_ENTRIES[currentVlogIndex];
-      if (vlogCardImage) vlogCardImage.src = item.image;
-      if (vlogCardDate) vlogCardDate.innerText = item.date;
-      if (vlogCardNote) vlogCardNote.innerText = item.note || "";
-      if (vlogPageCounter) vlogPageCounter.innerText = `${currentVlogIndex + 1} / ${VLOG_ENTRIES.length}`;
+      renderBookDetail(book);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
-      if (vlogSwipeCard) {
-        vlogSwipeCard.classList.remove('slide-card-enter');
-        void vlogSwipeCard.offsetWidth;
-        vlogSwipeCard.classList.add('slide-card-enter');
+    function goToHome() {
+      state.currentBookId = null;
+      document.getElementById('bookDetailView').classList.add('hidden');
+      document.getElementById('homeView').classList.remove('hidden');
+      renderApp();
+    }
+
+    function renderBookDetail(book) {
+      document.getElementById('bookDetailTitle').textContent = book.title;
+      document.getElementById('bookDetailAuthor').textContent = `${book.author || '저자 미상'} · 총 ${book.totalPages}페이지`;
+
+      const vs = book.viewerSettings || { platform: '밀리의 서재', font: '기본체', spacing: '보통' };
+      document.getElementById('detailViewerPlatform').textContent = vs.platform || '밀리의 서재';
+      document.getElementById('detailViewerFont').textContent = vs.font || '기본 서체';
+      document.getElementById('detailViewerSpacing').textContent = vs.spacing || '기본 간격';
+      document.getElementById('detailReadingPeriod').textContent = book.readingPeriod || '미정';
+
+      renderQuotesFeed(book);
+    }
+
+    function renderQuotesFeed(book) {
+      const feedList = document.getElementById('quotesFeedList');
+      const badge = document.getElementById('quotesCountBadge');
+      if (!feedList) return;
+
+      const quotes = book.quotes || [];
+      badge.textContent = `${quotes.length}개의 갈피`;
+      feedList.innerHTML = '';
+
+      if (quotes.length === 0) {
+        feedList.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 border border-clean-border text-center text-xs text-stone-400 space-y-2">
+            <i class="fa-solid fa-feather text-stone-300 text-lg block mb-1"></i>
+            첫 번째 발췌 문장을 남겨 교환독서를 시작해 보세요.
+          </div>
+        `;
+        return;
+      }
+
+      quotes.sort((a, b) => (Number(a.page) || 0) - (Number(b.page) || 0));
+
+      quotes.forEach(quote => {
+        const card = createQuoteCard(quote);
+        feedList.appendChild(card);
+      });
+    }
+
+    function createQuoteCard(quote) {
+      const card = document.createElement('div');
+      card.id = `quote-card-${quote.id}`;
+      card.className = 'bg-white rounded-2xl p-5 border border-clean-border shadow-xs space-y-3 relative overflow-hidden';
+
+      const isMyQuote = (state.user && quote.authorNickname === state.user.nickname);
+
+      const currentBook = state.data.books.find(b => b.id === state.currentBookId);
+      const myLoungeRecord = state.data.lounge.find(l => 
+        l.nickname === (state.user ? state.user.nickname : '') && 
+        currentBook && l.bookTitle === currentBook.title
+      );
+      
+      const myCurrentPage = myLoungeRecord ? (myLoungeRecord.isCompleted ? 999999 : (Number(myLoungeRecord.currentPage) || 0)) : 0;
+      const isSpoiler = (Number(quote.page) > myCurrentPage);
+
+      const repliesHtml = (quote.replies || []).map(r => {
+        const isMyReply = (state.user && r.authorNickname === state.user.nickname);
+        return `
+          <div class="bg-stone-50 p-3 rounded-xl border border-stone-200/70 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5 font-semibold text-stone-800">
+                <span class="text-sm">${r.characterEmoji || '🐱'}</span>
+                <span>${escapeHtml(r.authorNickname)}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] text-stone-400 font-mono">${escapeHtml(r.createdAt || '')}</span>
+                ${isMyReply ? `
+                  <div class="flex items-center gap-1.5 ml-1 text-[11px] text-stone-400">
+                    <button onclick="openEditReplyModal('${quote.id}', '${r.id}')" title="답글 수정" class="hover:text-stone-800 transition">
+                      <i class="fa-solid fa-pen-to-square"></i>
+                    </button>
+                    <button onclick="deleteReply('${quote.id}', '${r.id}')" title="답글 삭제" class="hover:text-red-600 transition">
+                      <i class="fa-regular fa-trash-can"></i>
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            ${r.quotedText ? `
+              <div class="text-[11px] font-serif-kr text-stone-700 bg-brand-100/70 p-2 rounded-lg border-l-2 border-stone-500 italic">
+                "${escapeHtml(r.quotedText)}"
+              </div>
+            ` : ''}
+
+            <p class="text-stone-800 leading-relaxed font-sans">${escapeHtml(r.text)}</p>
+          </div>
+        `;
+      }).join('');
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between pb-2 border-b border-stone-100">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-stone-900 text-white">
+              p.${quote.page}
+            </span>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="text-sm">${quote.characterEmoji || '📖'}</span>
+              <span class="font-bold text-stone-800">${escapeHtml(quote.authorNickname)}</span>
+            </div>
+          </div>
+          
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-mono text-stone-400">${escapeHtml(quote.createdAt)}</span>
+            ${isMyQuote ? `
+              <div class="flex items-center gap-1.5 text-stone-400 text-xs pl-1">
+                <button onclick="openEditQuoteModal('${quote.id}')" title="발췌 수정" class="hover:text-stone-800 transition p-1">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+                <button onclick="deleteQuote('${quote.id}')" title="발췌 삭제" class="hover:text-red-600 transition p-1">
+                  <i class="fa-regular fa-trash-can"></i>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <div>
+          <blockquote id="quote-body-${quote.id}" class="text-[13.5px] font-serif-kr text-stone-800 leading-relaxed p-3.5 bg-brand-50/60 rounded-xl border-l-[3px] border-stone-700 italic select-text">
+            ${escapeHtml(quote.text)}
+          </blockquote>
+          <div class="mt-2 flex items-center justify-between">
+            <button onclick="openReplyModalWithFullQuote('${quote.id}')" class="text-[11px] text-stone-500 hover:text-stone-900 flex items-center gap-1 px-2 py-0.5 rounded hover:bg-stone-100 transition">
+              <i class="fa-solid fa-reply text-[10px] text-stone-400"></i>
+              <span>전체 문장 인용하여 답글</span>
+            </button>
+            <span class="text-[10px] text-stone-400">문장을 드래그해도 바로 답글 창이 열려요</span>
+          </div>
+        </div>
+
+        ${quote.note ? `
+          <div class="text-xs text-stone-600 bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/60 flex items-start gap-2">
+            <i class="fa-regular fa-comment text-stone-400 mt-0.5"></i>
+            <span class="flex-1 leading-snug">${escapeHtml(quote.note)}</span>
+          </div>
+        ` : ''}
+
+        <div class="pt-2 space-y-2 border-t border-stone-100">
+          <div class="text-[11px] font-semibold text-stone-600">
+            함께 나눈 생각 (${(quote.replies || []).length})
+          </div>
+          <div class="space-y-2">
+            ${repliesHtml}
+          </div>
+          <div class="flex items-center gap-1.5 pt-1">
+            <input type="text" id="direct-reply-input-${quote.id}" placeholder="문장 인용 없이 바로 댓글 남기기..." onkeydown="if(event.key==='Enter') submitDirectReply('${quote.id}')" class="flex-1 px-3 py-1.5 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-stone-300">
+            <button onclick="submitDirectReply('${quote.id}')" class="px-3 py-1.5 bg-stone-800 hover:bg-stone-900 text-white rounded-xl text-xs font-medium transition shrink-0">
+              등록
+            </button>
+          </div>
+        </div>
+      `;
+
+      if (isSpoiler) {
+        const innerContent = card.innerHTML;
+        card.innerHTML = `
+          <div id="spoiler-wrapper-${quote.id}" class="spoiler-blurred space-y-3 transition duration-200">
+            ${innerContent}
+          </div>
+          <div id="spoiler-curtain-${quote.id}" onclick="unmaskSpoiler('${quote.id}')" class="spoiler-overlay absolute inset-0 z-20 bg-stone-900/10 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 cursor-pointer hover:bg-stone-900/15 text-center">
+            <div class="px-3 py-2 bg-stone-900/90 text-white rounded-xl text-xs font-medium shadow-md flex items-center gap-2">
+              <i class="fa-solid fa-eye-slash text-stone-300"></i>
+              <span>아직 읽지 않은 구간 (p.${quote.page})</span>
+            </div>
+            <span class="text-[11px] text-stone-600 font-medium mt-1.5 bg-white/80 px-2 py-0.5 rounded-full shadow-2xs">클릭하여 스포일러 확인하기</span>
+          </div>
+        `;
+      }
+
+      setTimeout(() => {
+        const el = card.querySelector(`#quote-body-${quote.id}`);
+        if (el) {
+          el.addEventListener('mouseup', () => handleQuoteSelection(quote.id));
+          el.addEventListener('touchend', () => handleQuoteSelection(quote.id));
+        }
+      }, 50);
+
+      return card;
+    }
+
+    function unmaskSpoiler(quoteId) {
+      const wrapper = document.getElementById(`spoiler-wrapper-${quoteId}`);
+      const curtain = document.getElementById(`spoiler-curtain-${quoteId}`);
+      if (wrapper) wrapper.classList.remove('spoiler-blurred');
+      if (curtain) {
+        curtain.classList.add('opacity-0', 'pointer-events-none');
+        setTimeout(() => curtain.remove(), 200);
       }
     }
 
-    function openVlogView() {
-      if (logView) logView.classList.add('hidden');
-      if (cameraView) cameraView.classList.add('hidden');
-      if (mainAppHeader) mainAppHeader.classList.add('hidden');
-      if (bottomNavBar) bottomNavBar.classList.add('hidden');
-      if (vlogDetailView) vlogDetailView.classList.remove('hidden');
-      renderVlogCard(0);
-    }
-
-    function closeVlogView() {
-      if (vlogDetailView) vlogDetailView.classList.add('hidden');
-      if (mainAppHeader) mainAppHeader.classList.remove('hidden');
-      if (bottomNavBar) bottomNavBar.classList.remove('hidden');
-      if (logView) logView.classList.remove('hidden');
-    }
-
-    if (vlogBannerCard) vlogBannerCard.onclick = openVlogView;
-    if (vlogBackBtn) vlogBackBtn.onclick = closeVlogView;
-
-    if (prevVlogBtn) {
-      prevVlogBtn.onclick = (e) => {
-        e.stopPropagation();
-        if (currentVlogIndex > 0) {
-          renderVlogCard(currentVlogIndex - 1);
-        } else {
-          showToast('가장 첫 번째 기록입니다.');
+    function handleQuoteSelection(quoteId) {
+      setTimeout(() => {
+        const selection = window.getSelection();
+        const selectedText = selection.toString().trim();
+        if (selectedText && selectedText.length > 2) {
+          openReplyModal(quoteId, selectedText);
         }
-      };
+      }, 100);
     }
 
-    if (nextVlogBtn) {
-      nextVlogBtn.onclick = (e) => {
-        e.stopPropagation();
-        if (currentVlogIndex < VLOG_ENTRIES.length - 1) {
-          renderVlogCard(currentVlogIndex + 1);
+    function openReplyModalWithFullQuote(quoteId) {
+      const book = state.data.books.find(b => b.id === state.currentBookId);
+      if (!book) return;
+      const quote = (book.quotes || []).find(q => q.id === quoteId);
+      if (!quote) return;
+      openReplyModal(quoteId, quote.text);
+    }
+
+    function openReplyModal(quoteId, snippet) {
+      state.activeQuoteContext = { quoteId, snippet };
+      document.getElementById('replyModalQuotedText').textContent = `"${snippet}"`;
+      document.getElementById('replyModalInput').value = '';
+      openModal('quoteReplyModal');
+    }
+
+    function submitQuotedReply() {
+      const { quoteId, snippet } = state.activeQuoteContext;
+      const text = document.getElementById('replyModalInput').value.trim();
+      if (!text) {
+        showToast('답글 내용을 입력해 주세요.');
+        return;
+      }
+
+      const book = state.data.books.find(b => b.id === state.currentBookId);
+      if (!book) return;
+      const quote = (book.quotes || []).find(q => q.id === quoteId);
+      if (!quote) return;
+
+      if (!quote.replies) quote.replies = [];
+
+      const now = new Date();
+      const dateStr = `${now.getMonth() + 1}.${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      quote.replies.push({
+        id: 'r-' + Date.now(),
+        quotedText: snippet,
+        text: text,
+        authorNickname: state.user.nickname,
+        characterEmoji: state.user.characterEmoji || '🐱',
+        createdAt: dateStr
+      });
+
+      autoSync();
+      closeModal('quoteReplyModal');
+      renderQuotesFeed(book);
+      showToast('인용 답글이 등록되었습니다!');
+    }
+
+    function submitDirectReply(quoteId) {
+      const inputEl = document.getElementById(`direct-reply-input-${quoteId}`);
+      if (!inputEl) return;
+      const text = inputEl.value.trim();
+      if (!text) {
+        showToast('댓글 내용을 입력해 주세요.');
+        return;
+      }
+
+      const book = state.data.books.find(b => b.id === state.currentBookId);
+      if (!book) return;
+      const quote = (book.quotes || []).find(q => q.id === quoteId);
+      if (!quote) return;
+
+      if (!quote.replies) quote.replies = [];
+
+      const now = new Date();
+      const dateStr = `${now.getMonth() + 1}.${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      quote.replies.push({
+        id: 'r-' + Date.now(),
+        quotedText: '',
+        text: text,
+        authorNickname: state.user.nickname,
+        characterEmoji: state.user.characterEmoji || '🐱',
+        createdAt: dateStr
+      });
+
+      inputEl.value = '';
+      autoSync();
+      renderQuotesFeed(book);
+      showToast('댓글이 등록되었습니다!');
+    }
+
+    /* ====================================================================
+       발췌문 & 댓글 수정 및 삭제 기능
+       ==================================================================== */
+    function openEditQuoteModal(quoteId) {
+      const book = state.data.books.find(b => b.id === state.currentBookId);
+      if (!book) return;
+      const quote = (book.quotes || []).find(q => q.id === quoteId);
+      if (!quote) return;
+
+      state.editingQuoteId = quoteId;
+      document.getElementById('editQuotePage').value = quote.page;
+      document.getElementById('editQuoteText').value = quote.text;
+      document.getElementById('editQuoteNote').value = quote.note || '';
+
+      openModal('editQuoteModal');
+    }
+
+    function saveEditedQuote() {
+      const book = state.data.books.find(b => b.id === state.currentBookId);
+      if (!book || !state.editingQuoteId) return;
+
+      const quote = (book.quotes || []).find(q => q.id === state.editingQuoteId);
+      if (!quote) return;
+
+      const page = parseInt(document.getElementById('editQuotePage').value, 10);
+      const text = document.getElementById('editQuoteText').value.trim();
+      const note = document.getElementById('editQuoteNote').value.trim();
+
+      if (isNaN(page) || page <= 0) {
+        showToast('올바른 페이지 번호를 입력해 주세요.');
+        return;
+      }
+      if (!text) {
+        showToast('발췌 문장을 입력해 주세요.');
+        return;
+      }
+
+      quote.page = page;
+      quote.text = text;
+      quote.note = note;
+
+      autoSync();
+      closeModal('editQuoteModal');
+      renderQuotesFeed(book);
+      showToast('발췌문이 수정되었습니다.');
+    }
+
+    function deleteQuote(quoteId) {
+      const book = state.data.books.find(b => b.id === state.currentBookId);
+      if (!book) return;
+
+      const idx = (book.quotes || []).findIndex(q => q.id === quoteId);
+      if (idx === -1) return;
+
+      book.quotes.splice(idx, 1);
+      autoSync();
+      renderQuotesFeed(book);
+      renderBookshelf();
+      showToast('발췌문이 삭제되었습니다.');
+    }
+
+    function openEditReplyModal(quoteId, replyId) {
+      const book = state.data.books.find(b => b.id === state.currentBookId);
+      if (!book) return;
+      const quote = (book.quotes || []).find(q => q.id === quoteId);
+      if (!quote) return;
+      const reply = (quote.replies || []).find(r => r.id === replyId);
+      if (!reply) return;
+
+      state.editingReplyContext = { quoteId, replyId };
+      document.getElementById('editReplyContent').value = reply.text;
+      openModal('editReplyModal');
+    }
+
+    function saveEditedReply() {
+      const { quoteId, replyId } = state.editingReplyContext;
+      const book = state.data.books.find(b => b.id === state.currentBookId);
+      if (!book) return;
+      const quote = (book.quotes || []).find(q => q.id === quoteId);
+      if (!quote) return;
+      const reply = (quote.replies || []).find(r => r.id === replyId);
+      if (!reply) return;
+
+      const newText = document.getElementById('editReplyContent').value.trim();
+      if (!newText) {
+        showToast('답글 내용을 입력해 주세요.');
+        return;
+      }
+
+      reply.text = newText;
+      autoSync();
+      closeModal('editReplyModal');
+      renderQuotesFeed(book);
+      showToast('답글이 수정되었습니다.');
+    }
+
+    function deleteReply(quoteId, replyId) {
+      const book = state.data.books.find(b => b.id === state.currentBookId);
+      if (!book) return;
+      const quote = (book.quotes || []).find(q => q.id === quoteId);
+      if (!quote || !quote.replies) return;
+
+      const rIdx = quote.replies.findIndex(r => r.id === replyId);
+      if (rIdx === -1) return;
+
+      quote.replies.splice(rIdx, 1);
+      autoSync();
+      renderQuotesFeed(book);
+      showToast('답글이 삭제되었습니다.');
+    }
+
+    /* ====================================================================
+       새 발췌문 등록 & Tesseract OCR 처리
+       ==================================================================== */
+    function submitQuote() {
+      const book = state.data.books.find(b => b.id === state.currentBookId);
+      if (!book) return;
+
+      const page = parseInt(document.getElementById('inputQuotePage').value, 10);
+      const text = document.getElementById('inputQuoteText').value.trim();
+      const note = document.getElementById('inputQuoteNote').value.trim();
+
+      if (isNaN(page) || page <= 0) {
+        showToast('페이지 번호를 입력해 주세요.');
+        return;
+      }
+      if (!text) {
+        showToast('발췌할 문장을 입력해 주세요.');
+        return;
+      }
+
+      const now = new Date();
+      const dateStr = `${now.getMonth() + 1}.${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      if (!book.quotes) book.quotes = [];
+
+      book.quotes.push({
+        id: 'q-' + Date.now(),
+        page: page,
+        text: text,
+        note: note,
+        authorNickname: state.user.nickname,
+        characterEmoji: state.user.characterEmoji || '🐱',
+        createdAt: dateStr,
+        replies: []
+      });
+
+      document.getElementById('inputQuotePage').value = '';
+      document.getElementById('inputQuoteText').value = '';
+      document.getElementById('inputQuoteNote').value = '';
+
+      autoSync();
+      renderQuotesFeed(book);
+      renderBookshelf();
+      showToast('발췌문이 등록되었습니다 (페이지 순 정렬됨)');
+    }
+
+    async function handleOcrImageUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const statusEl = document.getElementById('ocrStatusText');
+      statusEl.classList.remove('hidden');
+
+      try {
+        const { data: { text } } = await Tesseract.recognize(file, 'kor+eng', {
+          logger: m => console.log(m)
+        });
+
+        const cleaned = text.replace(/\s+/g, ' ').trim();
+        if (cleaned) {
+          document.getElementById('inputQuoteText').value = cleaned;
+          showToast('이미지에서 문장을 성공적으로 읽어왔습니다!');
         } else {
-          showToast('마지막 기록입니다.');
+          showToast('텍스트를 인식하지 못했습니다. 직접 입력해 주세요.');
         }
-      };
+      } catch (err) {
+        console.error(err);
+        showToast('글자 인식 중 오류가 발생했습니다.');
+      } finally {
+        statusEl.classList.add('hidden');
+        e.target.value = '';
+      }
     }
 
-    // Shutter button flash
-    const shutterBtn = document.getElementById('shutterBtn');
-    if (shutterBtn && cameraView) {
-      shutterBtn.onclick = () => {
-        const flash = document.createElement('div');
-        flash.className = 'absolute inset-0 bg-white z-50 pointer-events-none transition-opacity duration-300';
-        cameraView.appendChild(flash);
-        setTimeout(() => {
-          flash.classList.add('opacity-0');
-          setTimeout(() => flash.remove(), 300);
-        }, 50);
-        showToast('당신이 보고 있는 것은 무엇인가요?');
-      };
+    /* ====================================================================
+       프로필 & 라운지 & 책 관리
+       ==================================================================== */
+    function openProfileModal() {
+      const existingLounge = (state.data && state.data.lounge) ? state.data.lounge.find(l => l.nickname === state.user.nickname) : null;
+      const currentImg = state.user.customImageUrl || (existingLounge && (!existingLounge.code || existingLounge.code === state.user.code) ? existingLounge.customImageUrl : '');
+      
+      document.getElementById('profileNicknameInput').value = state.user.nickname;
+      document.getElementById('profileCodeInput').value = state.user.code;
+      document.getElementById('profileCustomImageInput').value = currentImg || '';
+      openModal('profileModal');
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      fetchFromGoogleSheet();
-    });
+    function togglePasswordVisibility() {
+      const input = document.getElementById('profileCodeInput');
+      const icon = document.getElementById('pwEyeIcon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+      }
+    }
+
+    function selectProfileEmoji(emoji) {
+      state.user.characterEmoji = emoji;
+      showToast(`이모지가 '${emoji}'로 선택되었습니다.`);
+    }
+
+    function saveProfile() {
+      const nickname = document.getElementById('profileNicknameInput').value.trim();
+      const code = document.getElementById('profileCodeInput').value.trim();
+      let customImg = document.getElementById('profileCustomImageInput').value.trim();
+
+      if (!nickname) {
+        showToast('닉네임을 입력해 주세요.');
+        return;
+      }
+      if (!code || code.length < 4) {
+        showToast('4자리 이상 비밀번호(회원코드)를 입력해 주세요.');
+        return;
+      }
+
+      const oldNickname = state.user.nickname;
+      const oldCode = state.user.code;
+
+      const targetLoungeIdx = state.data.lounge.findIndex(l => l.nickname === nickname);
+      if (targetLoungeIdx !== -1) {
+        const targetRecord = state.data.lounge[targetLoungeIdx];
+        if (targetRecord.code && targetRecord.code !== code) {
+          showToast('이미 사용 중인 닉네임이며 비밀번호가 일치하지 않습니다.');
+          return;
+        }
+        if (!customImg && targetRecord.customImageUrl) {
+          customImg = targetRecord.customImageUrl;
+        }
+      }
+
+      if (oldNickname && oldNickname !== nickname) {
+        const oldLoungeIdx = state.data.lounge.findIndex(l => l.nickname === oldNickname && (!l.code || l.code === oldCode));
+        if (oldLoungeIdx !== -1) {
+          if (targetLoungeIdx === -1) {
+            state.data.lounge[oldLoungeIdx].nickname = nickname;
+            state.data.lounge[oldLoungeIdx].code = code;
+            state.data.lounge[oldLoungeIdx].characterEmoji = state.user.characterEmoji;
+            if (customImg) state.data.lounge[oldLoungeIdx].customImageUrl = customImg;
+          } else {
+            state.data.lounge.splice(oldLoungeIdx, 1);
+          }
+        }
+
+        state.data.books.forEach(b => {
+          (b.quotes || []).forEach(q => {
+            if (q.authorNickname === oldNickname) {
+              q.authorNickname = nickname;
+              q.characterEmoji = state.user.characterEmoji;
+            }
+            (q.replies || []).forEach(r => {
+              if (r.authorNickname === oldNickname) {
+                r.authorNickname = nickname;
+                r.characterEmoji = state.user.characterEmoji;
+              }
+            });
+          });
+        });
+      }
+
+      state.user.nickname = nickname;
+      state.user.code = code;
+      state.user.customImageUrl = customImg;
+      localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(state.user));
+
+      const finalLoungeIdx = state.data.lounge.findIndex(l => l.nickname === nickname);
+      if (finalLoungeIdx !== -1) {
+        state.data.lounge[finalLoungeIdx].code = code;
+        state.data.lounge[finalLoungeIdx].characterEmoji = state.user.characterEmoji;
+        state.data.lounge[finalLoungeIdx].customImageUrl = customImg;
+      }
+
+      autoSync();
+      closeModal('profileModal');
+      renderApp();
+      showToast('프로필이 저장되었습니다.');
+    }
+
+    function deleteProfileAndReset() {
+      const inputNick = document.getElementById('profileNicknameInput').value.trim() || state.user.nickname;
+      const inputCode = document.getElementById('profileCodeInput').value.trim();
+
+      const loungeIdx = state.data.lounge.findIndex(l => l.nickname === inputNick);
+      if (loungeIdx !== -1) {
+        const record = state.data.lounge[loungeIdx];
+        if (record.code && record.code !== inputCode) {
+          showToast('비밀번호가 일치하지 않아 프로필을 삭제할 수 없습니다.');
+          return;
+        }
+        state.data.lounge.splice(loungeIdx, 1);
+      }
+
+      state.user = generateDefaultUser();
+      localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(state.user));
+
+      autoSync();
+      closeModal('profileModal');
+      renderApp();
+      showToast('프로필 및 라운지 기록이 삭제되었습니다.');
+    }
+
+    function openUpdateLoungeModal() {
+      if (/^갈피\d{2}$/.test(state.user.nickname) && !state.data.lounge.some(l => l.nickname === state.user.nickname)) {
+        showToast('먼저 닉네임과 비밀번호를 설정해 주세요!');
+        openProfileModal();
+        return;
+      }
+
+      const select = document.getElementById('loungeBookSelect');
+      select.innerHTML = '';
+
+      state.data.books.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b.title;
+        opt.textContent = b.title;
+        select.appendChild(opt);
+      });
+
+      const myRecord = state.data.lounge.find(l => l.nickname === state.user.nickname);
+      const deleteBtn = document.getElementById('loungeDeleteBtn');
+      let initColor = '#FFFFFF';
+      if (myRecord) {
+        select.value = myRecord.bookTitle;
+        document.getElementById('loungePageInput').value = myRecord.currentPage || '';
+        document.getElementById('loungeCompletedSelect').value = myRecord.isCompleted ? 'true' : 'false';
+        document.getElementById('loungeMemoInput').value = myRecord.memo || '';
+        initColor = myRecord.cardColor || '#FFFFFF';
+        if (deleteBtn) deleteBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('loungePageInput').value = '';
+        document.getElementById('loungeCompletedSelect').value = 'false';
+        document.getElementById('loungeMemoInput').value = '';
+        if (deleteBtn) deleteBtn.classList.add('hidden');
+      }
+
+      state.selectedCardColor = initColor;
+      applyColorToInputs(initColor);
+
+      openModal('updateLoungeModal');
+    }
+
+    function deleteLoungeStatus() {
+      const idx = state.data.lounge.findIndex(l => l.nickname === state.user.nickname);
+      if (idx !== -1) {
+        const record = state.data.lounge[idx];
+        if (record.code && record.code !== state.user.code) {
+          showToast('비밀번호가 일치하지 않아 삭제할 수 없습니다. 프로필을 확인해 주세요.');
+          return;
+        }
+        state.data.lounge.splice(idx, 1);
+        autoSync();
+        closeModal('updateLoungeModal');
+        renderLounge();
+        if (state.currentBookId) {
+          const book = state.data.books.find(b => b.id === state.currentBookId);
+          if (book) renderQuotesFeed(book);
+        }
+        showToast('내 독서 위치 카드가 라운지에서 삭제되었습니다.');
+      }
+    }
+
+    function applyColorToInputs(colorHex) {
+      const hex = colorHex.startsWith('#') ? colorHex : ('#' + colorHex);
+      const cleanHex = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(hex) ? hex : '#FFFFFF';
+      
+      const picker = document.getElementById('loungeColorPicker');
+      const textInput = document.getElementById('loungeColorInput');
+      
+      if (picker) picker.value = cleanHex.length === 4 ? `#${cleanHex[1]}${cleanHex[1]}${cleanHex[2]}${cleanHex[2]}${cleanHex[3]}${cleanHex[3]}` : cleanHex;
+      if (textInput) textInput.value = cleanHex.replace('#', '');
+      state.selectedCardColor = cleanHex;
+    }
+
+    function handleColorPickerChange(val) {
+      applyColorToInputs(val);
+    }
+
+    function handleColorTextChange(val) {
+      const trimmed = val.trim().replace('#', '');
+      if (/^[0-9A-Fa-f]{6}$/.test(trimmed)) {
+        state.selectedCardColor = '#' + trimmed;
+        const picker = document.getElementById('loungeColorPicker');
+        if (picker) picker.value = state.selectedCardColor;
+      } else if (!trimmed) {
+        state.selectedCardColor = '#FFFFFF';
+      }
+    }
+
+    function resetCardColorToDefault() {
+      applyColorToInputs('#FFFFFF');
+      showToast('기본 흰색으로 설정되었습니다.');
+    }
+
+    function saveLoungeStatus() {
+      const bookTitle = document.getElementById('loungeBookSelect').value;
+      const page = parseInt(document.getElementById('loungePageInput').value, 10);
+      const isCompleted = (document.getElementById('loungeCompletedSelect').value === 'true');
+      const memo = document.getElementById('loungeMemoInput').value.trim();
+
+      if (!bookTitle) {
+        showToast('먼저 서재에 책을 등록해 주세요.');
+        return;
+      }
+      if (!isCompleted && (isNaN(page) || page <= 0)) {
+        showToast('현재 읽고 있는 페이지 번호를 입력해 주세요.');
+        return;
+      }
+
+      const existingIdx = state.data.lounge.findIndex(l => l.nickname === state.user.nickname);
+      if (existingIdx !== -1) {
+        const existingRecord = state.data.lounge[existingIdx];
+        if (existingRecord.code && existingRecord.code !== state.user.code) {
+          showToast('비밀번호가 일치하지 않아 수정할 수 없습니다. 상단 프로필에서 비밀번호를 확인해 주세요.');
+          return;
+        }
+      }
+
+      let finalColor = state.selectedCardColor || '#FFFFFF';
+      const rawInput = document.getElementById('loungeColorInput').value.trim().replace('#', '');
+      if (rawInput) {
+        if (/^([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(rawInput)) {
+          finalColor = '#' + rawInput;
+        }
+      } else {
+        finalColor = '#FFFFFF';
+      }
+
+      const preservedImage = state.user.customImageUrl || (existingIdx !== -1 ? state.data.lounge[existingIdx].customImageUrl : '');
+      if (preservedImage && !state.user.customImageUrl) {
+        state.user.customImageUrl = preservedImage;
+        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(state.user));
+      }
+
+      let history = [];
+      if (existingIdx !== -1) {
+        const prev = state.data.lounge[existingIdx];
+        if (Array.isArray(prev.readingHistory)) {
+          history = [...prev.readingHistory];
+        }
+        if (prev.bookTitle && !history.some(h => h.bookTitle === prev.bookTitle)) {
+          history.push({
+            bookTitle: prev.bookTitle,
+            currentPage: prev.currentPage || 1,
+            isCompleted: !!prev.isCompleted
+          });
+        }
+      }
+
+      const currHistIdx = history.findIndex(h => h.bookTitle === bookTitle);
+      const currEntry = {
+        bookTitle: bookTitle,
+        currentPage: page || 1,
+        isCompleted: isCompleted
+      };
+      if (currHistIdx !== -1) {
+        history[currHistIdx] = currEntry;
+      } else {
+        history.push(currEntry);
+      }
+
+      const loungeObj = {
+        nickname: state.user.nickname,
+        code: state.user.code,
+        bookTitle: bookTitle,
+        currentPage: page || 1,
+        isCompleted: isCompleted,
+        memo: memo,
+        characterEmoji: state.user.characterEmoji || '🐱',
+        customImageUrl: preservedImage || '',
+        cardColor: finalColor,
+        readingHistory: history
+      };
+
+      if (existingIdx !== -1) {
+        state.data.lounge[existingIdx] = loungeObj;
+      } else {
+        state.data.lounge.push(loungeObj);
+      }
+
+      autoSync();
+      closeModal('updateLoungeModal');
+      renderLounge();
+      showToast('내 독서 위치가 라운지에 갱신되었습니다!');
+    }
+
+    function openAddBookModal() {
+      document.getElementById('newBookTitle').value = '';
+      document.getElementById('newBookAuthor').value = '';
+      document.getElementById('newBookCoverUrl').value = '';
+      document.getElementById('newBookTotalPages').value = '300';
+      document.getElementById('newBookPeriod').value = '';
+      openModal('addBookModal');
+    }
+
+    function saveNewBook() {
+      const title = document.getElementById('newBookTitle').value.trim();
+      const author = document.getElementById('newBookAuthor').value.trim();
+      const coverUrl = document.getElementById('newBookCoverUrl').value.trim();
+      const totalPages = parseInt(document.getElementById('newBookTotalPages').value, 10) || 300;
+      const period = document.getElementById('newBookPeriod').value.trim() || '독서 중';
+
+      if (!title) {
+        showToast('도서 제목을 입력해 주세요.');
+        return;
+      }
+
+      const newBook = {
+        id: 'book-' + Date.now(),
+        title: title,
+        author: author,
+        coverUrl: coverUrl,
+        totalPages: totalPages,
+        readingPeriod: period,
+        viewerSettings: {
+          platform: '밀리의 서재',
+          font: '기본체',
+          spacing: '보통 / 1.5배'
+        },
+        quotes: []
+      };
+
+      state.data.books.push(newBook);
+      autoSync();
+      closeModal('addBookModal');
+      renderBookshelf();
+      showToast('새 책이 서재에 꽂혔습니다!');
+    }
+
+    function openEditBookModal() {
+      const book = state.data.books.find(b => b.id === state.currentBookId);
+      if (!book) return;
+
+      document.getElementById('editBookTitle').value = book.title;
+      document.getElementById('editBookAuthor').value = book.author || '';
+      document.getElementById('editBookCoverUrl').value = book.coverUrl || '';
+      document.getElementById('editBookTotalPages').value = book.totalPages || 300;
+      document.getElementById('editBookPeriod').value = book.readingPeriod || '';
+
+      openModal('editBookModal');
+    }
+
+    function saveEditedBook() {
+      const book = state.data.books.find(b => b.id === state.currentBookId);
+      if (!book) return;
+
+      const title = document.getElementById('editBookTitle').value.trim();
+      if (!title) {
+        showToast('제목을 입력해 주세요.');
+        return;
+      }
+
+      book.title = title;
+      book.author = document.getElementById('editBookAuthor').value.trim();
+      book.coverUrl = document.getElementById('editBookCoverUrl').value.trim();
+      book.totalPages = parseInt(document.getElementById('editBookTotalPages').value, 10) || 300;
+      book.readingPeriod = document.getElementById('editBookPeriod').value.trim();
+
+      autoSync();
+      closeModal('editBookModal');
+      renderBookDetail(book);
+      renderBookshelf();
+      showToast('도서 정보가 수정되었습니다.');
+    }
+
+    function deleteCurrentBook() {
+      const bookIdx = state.data.books.findIndex(b => b.id === state.currentBookId);
+      if (bookIdx === -1) return;
+
+      const bookTitle = state.data.books[bookIdx].title;
+
+      state.data.books.splice(bookIdx, 1);
+      state.data.lounge = state.data.lounge.filter(l => l.bookTitle !== bookTitle);
+
+      autoSync();
+      closeModal('editBookModal');
+      goToHome();
+      showToast('도서가 서재에서 삭제되었습니다.');
+    }
+
+    function openViewerSettingModal() {
+      const book = state.data.books.find(b => b.id === state.currentBookId);
+      if (!book) return;
+
+      const vs = book.viewerSettings || { platform: '밀리의 서재', font: '기본체', spacing: '보통 / 1.5배' };
+      document.getElementById('settingPlatform').value = vs.platform || '밀리의 서재';
+      document.getElementById('settingFont').value = vs.font || '';
+      document.getElementById('settingSpacing').value = vs.spacing || '';
+
+      openModal('viewerSettingModal');
+    }
+
+    function saveViewerSettings() {
+      const book = state.data.books.find(b => b.id === state.currentBookId);
+      if (!book) return;
+
+      book.viewerSettings = {
+        platform: document.getElementById('settingPlatform').value,
+        font: document.getElementById('settingFont').value.trim() || '기본 서체',
+        spacing: document.getElementById('settingSpacing').value.trim() || '기본 설정'
+      };
+
+      autoSync();
+      closeModal('viewerSettingModal');
+      renderBookDetail(book);
+      showToast('뷰어 통일 설정이 저장되었습니다.');
+    }
+
+    /* ====================================================================
+       공통 유틸리티
+       ==================================================================== */
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
   </script>
 </body>
 </html>
